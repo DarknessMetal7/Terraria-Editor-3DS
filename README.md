@@ -1,2 +1,166 @@
-# Terraria-Editor-3DS
-Editor de itens para Terraria de Nintendo 3DS — adiciona itens ao save, com sprites e nomes em pt-BR.
+# Terraria Editor 3DS
+
+**By DarknessMetal7**
+
+Homebrew para Nintendo 3DS, em pt-BR, para adicionar itens ao
+personagem do **Terraria 3DS** — com sprite de cada item e quantidade
+até o máximo que o jogo permite num slot.
+
+> **Estado honesto (v0.2): interface pronta, escrita BLOQUEADA.**
+> Dá para navegar na lista, trocar de categoria, ajustar a quantidade
+> e abrir a tela de confirmação — mas **nenhum arquivo do jogo é lido
+> ou escrito**. O formato do save do Terraria 3DS ainda não foi
+> confirmado, e escrever sem o formato confirmado arriscaria corromper
+> o personagem. Confirmar um item mostra o motivo do bloqueio, sem
+> alterar nada. **Ainda não foi testado em 3DS real** — o primeiro
+> build é no GitHub Actions.
+
+Repositório: https://github.com/DarknessMetal7/Terraria-Editor-3DS
+
+## Controles
+
+### Lista de itens
+| Botão | Ação |
+|---|---|
+| D-pad / Circle Pad Cima-Baixo | Navegar (segurar repete) |
+| D-pad Esq/Dir | Pular uma página (11 itens) |
+| L / R | Trocar de categoria |
+| A | Abrir a tela de confirmação do item |
+| SELECT | Diagnóstico do save (somente leitura) |
+| Toque na lista | Seleciona; tocar de novo no mesmo item abre a confirmação |
+| Toque no título da categoria | Troca de categoria |
+| START | Sair |
+
+### Tela de confirmação
+| Botão | Ação |
+|---|---|
+| D-pad Esq/Dir | Quantidade −1 / +1 (segurar repete) |
+| D-pad Baixo/Cima | Quantidade −10 / +10 |
+| Y | Quantidade = **máximo que o jogo permite num slot** |
+| X | Voltar a quantidade para 1 |
+| A | Confirmar (hoje: mostra o bloqueio, não escreve) |
+| B | Voltar para a lista |
+| Toque | Botões −, +, MAX, Voltar e CONFIRMAR na tela de baixo |
+
+A quantidade escolhida fica lembrada por item enquanto o app estiver
+aberto, e nunca passa do máximo do slot.
+
+## Itens e sprites
+
+- **420 itens** na base atual (`source/itens_gerados.h`, gerada por
+  `tools/gerar_itens.py` a partir de `data/itens.csv`): ferramentas,
+  armas, blocos, poções, materiais, equipamentos e diversos da era
+  do Terraria 3DS (equivalente ao PC 1.2.x). Os **2 itens de vitrine**
+  (que não existem no 3DS) aparecem marcados `[VITRINE]` em vermelho
+  e **nunca** são injetáveis — regra geral do projeto.
+- **Máximo por slot** real do jogo por item (999, 99, 30, 1 etc.,
+  conforme a base de dados); a quantidade nunca passa dele.
+- **Sprites embutidos no app** (`romfs:/sprites/NNNN.png`, caminho
+  de cada item na base gerada), sem download extra e sem arquivo
+  solto no SD. Os 420 PNGs vão no repositório dentro de
+  `tools/sprites.zip` e o GitHub Actions extrai para
+  `romfs/sprites/` antes de compilar, exigindo exatamente 420 PNGs;
+  se o zip sumir ou vier incompleto, o build falha.
+- Fundos das duas telas (`gfx/top.png` / `gfx/bottom.png`) vão
+  embutidos via atlas tex3ds.
+
+## Segurança do save
+
+- A camada de save é **isolada** em `source/save.c` / `source/save.h`,
+  com máquina de estados (não verificado → somente leitura → … →
+  backup → escrevendo → verificando → restaurando/concluído).
+- Hoje ela roda só em **diagnóstico somente-leitura**: conta os
+  sprites embutidos e informa que o formato não está confirmado.
+  Não abre o save, não abre extdata, não escreve em arquivo nenhum.
+- Nenhum acesso ao extdata é feito nesta versão. A pesquisa já
+  identificou os Title IDs EUR/USA e seus extdata, mas layout,
+  offsets e a transformação do inventário continuam sem confirmação;
+  portanto a escrita permanece bloqueada.
+- Quando o formato for confirmado e testado em **save descartável**,
+  a escrita seguirá esta ordem, sem pular etapa: validar
+  assinatura/versão/tamanho (formato desconhecido = recusar sem
+  escrever) → **backup antes** → montar e validar em memória →
+  escrita atômica quando possível, **nunca fora do save** →
+  **releitura e verificação** → qualquer falha **restaura o backup**.
+- Nunca testar primeiro no personagem principal: sempre Checkpoint +
+  save descartável antes, como nos outros homebrews.
+
+## Formato do save — o que falta
+
+- O save do 3DS **não é o `.plr` do PC**; fica no extdata do jogo,
+  com arquivos de personagem `.p`, mundo `.w` e `/terrabf.bin` de
+  função ainda desconhecida. Existiu um editor (TerraInveditThreedee,
+  2016) que mexia no inventário, mas a documentação se perdeu —
+  offsets e criptografia **não** serão inventados aqui.
+- Próximo passo: amostras controladas de personagem descartável via
+  Checkpoint, conforme `docs/formato-save.md`, para isolar layout,
+  IDs, quantidades, prefixos e integridade. Só então a escrita será
+  habilitada atrás do portão de segurança da camada de save.
+
+## Compatibilidade
+
+- **Todos os modelos da família 3DS**: Old 3DS, Old 3DS XL, New 3DS,
+  New 3DS XL, 2DS e New 2DS XL. O RSF usa `SystemMode: 64MB`, o app
+  não usa ZL/ZR nem C-stick, não exige efeito 3D e carrega só um
+  sprite de item por vez (leve para o Old 3DS).
+- Requisito: console com CFW (Luma3DS). Funciona 100% offline.
+
+## Build
+
+- Compilação real no **GitHub Actions**
+  (`.github/workflows/build.yml`, imagem `devkitpro/devkitarm`):
+  valida RSF/arte, extrai e confere os 420 PNGs de
+  `tools/sprites.zip`, roda `make` (`.3dsx` + `.smdh`) e monta
+  o `.cia` com bannertool + makerom. O artefato final traz
+  `TerrariaEditor3DS.3dsx`, `.smdh` e `.cia`, com SHA-256 no log.
+- UniqueId **0xFF404**, ProductCode `CTR-P-TE3D`
+  (`TerrariaEditor3DSReal.rsf`). O makerom monta o RomFS a partir do
+  diretório `romfs/` (RSF `RomFs.RootPath`) — nunca passar um
+  `romfs.bin` pré-gerado, que ele rejeita por faltar o cabeçalho IVFC.
+- O cache do Actions guarda **só `tools/bin/`** (bannertool/makerom).
+  Cachear `tools/` inteiro restauraria um `sprites.zip` antigo por
+  cima do novo — não fazer.
+- Checagem local (sintaxe com stubs + travas de segurança, sem
+  compilar o app): `sh tools/check_sintaxe.sh`.
+
+## Arquivos para upload web (por pasta)
+
+Subir só o que o build usa — as pastas de opções de arte
+(`banner-opcoes/`, `icon-opcoes/`) e os `banner-antes-*.png` ficam
+**fora** do repositório:
+
+- **Raiz:** `README.md`, `Makefile`, `TerrariaEditor3DSReal.rsf`,
+  `banner.png` (256×128, arte final), `icon.png` (48×48, arte final)
+- **`.github/workflows/`:** `build.yml`
+- **`source/`:** `main.c`, `itens_gerados.h`, `save.c`, `save.h`,
+  `sprite.c`, `sprite.h`, `lodepng.c`, `lodepng.h`
+- **`gfx/`:** `sprites.t3s`, `top.png`, `bottom.png`
+- **`tools/`:** `check_sintaxe.sh`, `sprites.zip`, `gerar_itens.py`,
+  `verificar_sprites.py`; **`tools/stubs/`:** `3ds.h`, `citro2d.h`,
+  `sprites_t3x.h`
+- **`docs/`:** `formato-save.md`, `itens-e-sprites.md`;
+  **`data/`:** `itens.csv` (referência — o Makefile não embute nada
+  de `data/`)
+- **Não subir:** `banner-opcoes/`, `icon-opcoes/`,
+  `banner-antes-preto-roxo.png`, `build/`, `romfs/sprites/*.png`
+  soltos (os sprites vão só dentro de `tools/sprites.zip`; a pasta
+  `romfs/` vazia é recriada pelo workflow/Makefile)
+
+## Como instalar (quando o build ficar verde)
+
+1. Baixe o artefato da aba **Actions** do repositório.
+2. **.cia (recomendado):** copie o `.cia` para o cartão SD e instale
+   com o **FBI**. O ícone aparece no HOME Menu.
+3. **.3dsx:** copie o `.3dsx` e o `.smdh` para
+   `sdmc:/3ds/TerrariaEditor3DS/` e abra pelo Homebrew Launcher.
+
+## Limitações conhecidas (v0.2)
+
+- **Não testado em 3DS real** — primeiro build é no GitHub Actions.
+- **Não lê nem escreve save** — escrita bloqueada até o formato ser
+  confirmado (ver acima). É de propósito.
+- Parte dos nomes ainda está em inglês na base gerada (pt-BR só
+  onde confirmado); tradução completa é trabalho da frente de dados.
+- Sem busca por texto (categorias + página + toque cobrem a lista
+  atual); sem edição de baús do mundo — escopo é o inventário do
+  personagem.

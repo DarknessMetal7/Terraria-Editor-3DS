@@ -1,0 +1,82 @@
+# Terraria Editor 3DS — UniqueId 0xFF404, SystemMode 64MB
+# (todos os modelos 3DS). FileSystemAccess hoje e so DirectSdmc:
+# o app nao le nem escreve o save. Quando o formato/extdata for
+# confirmado, revisar aqui as permissoes de FS necessarias —
+# nao adicionar acesso a extdata sem Title ID confirmado.
+BasicInfo:
+  Title: "Terraria Editor 3DS"
+  ProductCode: "CTR-P-TE3D"
+  Logo: Nintendo
+TitleInfo:
+  Category: Application
+  UniqueId: 0xFF404
+Option:
+  UseOnSD: true
+  FreeProductCode: true
+  EnableCrypt: false
+  EnableCompress: true
+AccessControlInfo:
+  CoreVersion: 2
+  DescVersion: 2
+  ReleaseKernelMajor: "02"
+  ReleaseKernelMinor: "33"
+  FileSystemAccess:
+    - DirectSdmc
+  MemoryType: Application
+  SystemMode: 64MB
+  IdealProcessor: 0
+  AffinityMask: 1
+  Priority: 16
+  HandleTableSize: 0x200
+  DisableDebug: false
+  PermitMainFunctionArgument: true
+  MemoryMapping:
+    - 1f000000-1f5fffff:r
+  SystemCallAccess:
+    ArbitrateAddress: 34
+    Break: 60
+    CancelTimer: 28
+    ClearEvent: 25
+    CloseHandle: 35
+    ConnectToPort: 45
+    ControlMemory: 1
+    CreateEvent: 23
+    CreateMemoryBlock: 30
+    CreateMutex: 19
+    CreateSemaphore: 21
+    CreateThread: 8
+    CreateTimer: 26
+    DuplicateHandle: 39
+    ExitProcess: 3
+    ExitThread: 9
+    GetProcessIdealProcessor: 6
+    GetSystemInfo: 42
+    GetThreadPriority: 11
+    MapMemoryBlock: 31
+    OutputDebugString: 61
+    QueryMemory: 2
+    ReleaseMutex: 20
+    ReleaseSemaphore: 22
+    SendSyncRequest: 50
+    SetThreadPriority: 12
+    SetTimer: 27
+    SignalEvent: 24
+    SleepThread: 10
+    UnmapMemoryBlock: 32
+    WaitSynchronizationN: 37
+  ServiceAccessControl:
+    - apt:U
+    - cfg:u
+    - fs:USER
+    - gsp::Gpu
+    - hid:USER
+    - ldr:ro
+# Sprites embutidos: o makerom MONTA o RomFS sozinho a partir deste
+# diretorio (RootPath), com o cabecalho IVFC correto.
+# NUNCA passe um romfs.bin pre-gerado com mkromfs3ds no -romfs: o
+# mkromfs3ds escreve um RomFS "nu" (sem IVFC) e o makerom rejeita
+# com "[ROMFS ERROR] Invalid RomFS Binary.". O .3dsx continua usando
+# --romfs no make (o 3dsxtool envolve o RomFS nu com o IVFC sozinho
+# — la funciona).
+RomFs:
+  RootPath: romfs

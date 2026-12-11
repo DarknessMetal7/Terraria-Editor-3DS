@@ -53,7 +53,7 @@
 /* romfsInit/romfsExit existem no <3ds.h> real do devkitARM; o stub
  * de checagem no PC nao os declara. */
 Result romfsInit(void);
-void romfsExit(void);
+Result romfsExit(void);
 
 #define COL_BG     C2D_Color32(0x10, 0x18, 0x2E, 0xFF)
 #define COL_PANEL  C2D_Color32(0x00, 0x00, 0x00, 0xB8)

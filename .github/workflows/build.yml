@@ -1,0 +1,172 @@
+name: Build 3DS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-3ds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar projeto (RSF, arte, sintaxe)
+        run: |
+          set -e
+          test -f banner.png
+          test -f icon.png
+          test -f TerrariaEditor3DSReal.rsf
+          python3 - <<'PY'
+          import struct
+          rsf = open('TerrariaEditor3DSReal.rsf').read()
+          assert 'UniqueId: 0xFF404' in rsf, 'UniqueId tem que ser 0xFF404'
+          assert 'SystemMode: 64MB' in rsf, 'SystemMode 64MB (todos os modelos 3DS)'
+          assert 'RootPath: romfs' in rsf, 'RomFs.RootPath sumiu do RSF'
+          for path, esperado in [('banner.png', (256, 128)), ('icon.png', (48, 48)),
+                                 ('gfx/top.png', (400, 240)), ('gfx/bottom.png', (320, 240))]:
+              d = open(path, 'rb').read(24)
+              assert d[:8] == b'\x89PNG\r\n\x1a\n', path + ' nao e PNG'
+              w, h = struct.unpack('>II', d[16:24])
+              assert (w, h) == esperado, '%s: %sx%s, esperado %s' % (path, w, h, esperado)
+              print('ok', path, str(w) + 'x' + str(h))
+          print('ok RSF: UniqueId 0xFF404, 64MB, RomFs romfs')
+          PY
+          if command -v gcc >/dev/null 2>&1; then
+            sh tools/check_sintaxe.sh
+          else
+            echo "gcc do host nao encontrado no container; sintaxe nao checada aqui"
+          fi
+
+      - name: Garantir citro2d e citro3d
+        run: |
+          set -e
+          if [ -n "$DEVKITPRO" ] && [ ! -f "$DEVKITPRO/libctru/lib/libcitro2d.a" ]; then
+            sudo dkp-pacman -S --noconfirm 3ds-citro2d 3ds-citro3d || dkp-pacman -S --noconfirm 3ds-citro2d 3ds-citro3d
+          fi
+          ls "$DEVKITPRO/libctru/lib/libcitro2d.a" "$DEVKITPRO/libctru/lib/libcitro3d.a"
+
+      - name: Extrair sprites embutidos (tools/sprites.zip, se existir)
+        run: |
+          set -e
+          mkdir -p romfs/sprites
+          if [ ! -f tools/sprites.zip ]; then
+            echo "ERRO: tools/sprites.zip nao encontrado."
+            echo "O pacote de 420 icones embutidos e obrigatorio neste build."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, sys, zipfile
+          destino = 'romfs/sprites'
+          os.makedirs(destino, exist_ok=True)
+          try:
+              z = zipfile.ZipFile('tools/sprites.zip')
+          except Exception as e:
+              sys.exit('ERRO: tools/sprites.zip ilegivel: %s' % e)
+          vistos = {}
+          extraidos = 0
+          for info in z.infolist():
+              nome = info.filename.replace('\\', '/')
+              if nome.endswith('/'):
+                  continue
+              if nome.startswith('/') or '..' in nome.split('/'):
+                  sys.exit('ERRO: caminho inseguro no zip: %s' % nome)
+              base = os.path.basename(nome)
+              if not base.lower().endswith('.png'):
+                  print('ignorado (nao e PNG):', nome)
+                  continue
+              if base in vistos:
+                  sys.exit('ERRO: PNG duplicado no zip: %s (%s e %s)'
+                           % (base, vistos[base], nome))
+              dados = z.read(info)
+              if dados[:8] != b'\x89PNG\r\n\x1a\n':
+                  sys.exit('ERRO: %s nao e um PNG de verdade' % nome)
+              # achata p/ romfs/sprites/<slug>.png, que e onde o app procura
+              with open(os.path.join(destino, base), 'wb') as f:
+                  f.write(dados)
+              vistos[base] = nome
+              extraidos += 1
+          if extraidos != 420:
+              sys.exit('ERRO: esperados 420 PNGs em tools/sprites.zip, achados %d' % extraidos)
+          print('sprites extraidos p/ romfs/sprites/:', extraidos)
+          PY
+          ls romfs/sprites | head -20
+          echo "total de sprites: $(ls romfs/sprites/*.png 2>/dev/null | wc -l)"
+
+      - name: Build 3DSX e SMDH
+        run: |
+          set -e
+          mkdir -p romfs/sprites
+          make
+          test -f TerrariaEditor3DS.3dsx
+          test -f TerrariaEditor3DS.smdh
+          test -f TerrariaEditor3DS.elf
+          ls -lh TerrariaEditor3DS.3dsx TerrariaEditor3DS.smdh
+
+      # Cache SO de tools/bin (bannertool+makerom). NUNCA cachear
+      # tools/ inteiro: o cache restauraria um tools/sprites.zip
+      # antigo por cima do novo (licao dos outros projetos).
+      - name: Cache bannertool e makerom
+        uses: actions/cache@v4
+        id: cache-tools
+        with:
+          path: tools/bin
+          key: 3ds-tools-bin-bannertool-1.2.2-projectctr-${{ hashFiles('.github/workflows/build.yml') }}
+
+      - name: Instalar bannertool e makerom
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p tools/bin
+          curl -fL https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip -o /tmp/bannertool.zip
+          python3 -m zipfile -e /tmp/bannertool.zip /tmp/bannertool
+          cp /tmp/bannertool/linux-x86_64/bannertool tools/bin/bannertool
+          chmod +x tools/bin/bannertool
+          rm -rf /tmp/Project_CTR
+          git clone --recursive https://github.com/3DSGuy/Project_CTR.git /tmp/Project_CTR
+          make -C /tmp/Project_CTR/makerom deps -j2
+          make -C /tmp/Project_CTR/makerom program -j2
+          cp /tmp/Project_CTR/makerom/bin/makerom tools/bin/makerom
+          chmod +x tools/bin/makerom
+
+      - name: Build CIA
+        run: |
+          set -e
+          test -x tools/bin/bannertool
+          test -x tools/bin/makerom
+          test -f TerrariaEditor3DSReal.rsf
+          test -f banner.png
+          test -f icon.png
+          test -f TerrariaEditor3DS.elf
+          mkdir -p build romfs/sprites
+          python3 -c "import wave,struct; w=wave.open('build/silent.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(struct.pack('<h',0)*22050); w.close()"
+          tools/bin/bannertool makebanner -i banner.png -a build/silent.wav -o build/banner.bnr
+          tools/bin/bannertool makesmdh -s "Terraria Editor 3DS" -l "Terraria Editor 3DS" -p "DarknessMetal7" -i icon.png -o build/icon.icn
+          test -f build/banner.bnr
+          test -f build/icon.icn
+          # O makerom monta o RomFS sozinho a partir do diretorio
+          # (RSF RomFs.RootPath). NUNCA passar romfs.bin pre-gerado:
+          # sem o cabecalho IVFC ele rejeita o RomFS.
+          tools/bin/makerom -f cia -o TerrariaEditor3DS.cia -DAPP_ENCRYPTED=false -rsf TerrariaEditor3DSReal.rsf -target t -exefslogo -elf TerrariaEditor3DS.elf -icon build/icon.icn -banner build/banner.bnr -major 1 -minor 0 -micro 0
+          test -f TerrariaEditor3DS.cia
+          ls -lh TerrariaEditor3DS.cia TerrariaEditor3DS.3dsx TerrariaEditor3DS.smdh
+          sha256sum TerrariaEditor3DS.cia TerrariaEditor3DS.3dsx TerrariaEditor3DS.smdh
+
+      - name: Upload artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerrariaEditor3DS
+          if-no-files-found: error
+          path: |
+            TerrariaEditor3DS.3dsx
+            TerrariaEditor3DS.smdh
+            TerrariaEditor3DS.cia

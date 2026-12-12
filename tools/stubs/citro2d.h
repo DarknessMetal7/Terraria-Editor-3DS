@@ -43,3 +43,7 @@ C2D_Image C2D_SpriteSheetGetImage(C2D_SpriteSheet sheet, size_t index);
 void C2D_DrawImageAt(C2D_Image img, float x, float y, float z, const void *params, float scaleX, float scaleY);
 void C2D_DrawRectSolid(float x, float y, float z, float w, float h, u32 color);
 void C2D_DrawCircleSolid(float x, float y, float z, float radius, u32 color);
+int C2D_DrawLine(float x0, float y0, u32 color0, float x1, float y1,
+                 u32 color1, float thickness, float depth);
+void C2D_TextGetDimensions(C2D_Text *text, float scaleX, float scaleY,
+                           float *outWidth, float *outHeight);

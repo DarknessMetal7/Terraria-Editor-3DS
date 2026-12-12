@@ -76,3 +76,22 @@ int C3D_TexInit(C3D_Tex *tex, u16 width, u16 height, int fmt);
 void C3D_TexSetFilter(C3D_Tex *tex, int magFilter, int minFilter);
 void C3D_TexDelete(C3D_Tex *tex);
 void C3D_TexFlush(C3D_Tex *tex);
+
+/* swkbd (teclado do sistema): assinaturas iguais as da libctru
+ * real (3ds/applets/swkbd.h), so p/ a checagem de sintaxe */
+typedef enum { SWKBD_TYPE_NORMAL = 0 } SwkbdType;
+typedef enum {
+    SWKBD_BUTTON_LEFT = 0,
+    SWKBD_BUTTON_MIDDLE,
+    SWKBD_BUTTON_RIGHT,
+    SWKBD_BUTTON_CONFIRM = SWKBD_BUTTON_RIGHT,
+    SWKBD_BUTTON_NONE
+} SwkbdButton;
+typedef struct { int dummy; } SwkbdState;
+void swkbdInit(SwkbdState *swkbd, SwkbdType type, int numButtons,
+               int maxTextLength);
+void swkbdSetHintText(SwkbdState *swkbd, const char *text);
+void swkbdSetInitialText(SwkbdState *swkbd, const char *text);
+void swkbdSetButton(SwkbdState *swkbd, SwkbdButton button,
+                    const char *text, bool submit);
+SwkbdButton swkbdInputText(SwkbdState *swkbd, char *buf, size_t bufsize);

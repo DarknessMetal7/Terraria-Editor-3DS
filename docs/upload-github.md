@@ -5,58 +5,56 @@ GitHub, no Environment 1 já autenticado. Não usar o conector/MCP para
 escrita (retorna 403). Repositório:
 `https://github.com/DarknessMetal7/Terraria-Editor-3DS`, branch `main`.
 
-## Ordem obrigatória
+## Atualização v0.3 — grade estilo PKSM (2026-12-11)
 
-Enviar **uma pasta por submissão**, nesta ordem. O workflow vai por
-último para o primeiro build já enxergar o projeto completo; antes
-dele, os commits não disparam Actions porque o repositório ainda não
-tem workflow.
+O repositório já existe e o workflow já está nele, então **cada
+commit dispara um build**; só o build do HEAD final importa. Enviar
+**uma pasta por submissão**, nesta ordem, com `source/` por último
+para o build final já enxergar ícones e docs novos:
 
-1. `source/` — `main.c`, `itens_gerados.h`, `save.c`, `save.h`,
-   `sprite.c`, `sprite.h`, `lodepng.c`, `lodepng.h`.
-   Commit: `Terraria Editor 3DS: codigo-fonte v0.2`
-2. `gfx/` — `sprites.t3s`, `top.png`, `bottom.png`.
-   Commit: `Terraria Editor 3DS: fundos das telas`
-3. `tools/` — `check_sintaxe.sh`, `sprites.zip`, `gerar_itens.py`,
-   `verificar_sprites.py`.
-   Commit: `Terraria Editor 3DS: ferramentas e icones embutidos`
-4. `tools/stubs/` — `3ds.h`, `citro2d.h`, `sprites_t3x.h`.
-   Commit: `Terraria Editor 3DS: stubs de checagem`
-5. `docs/` — `formato-save.md`, `itens-e-sprites.md`,
-   `upload-github.md`.
-   Commit: `Terraria Editor 3DS: documentacao do formato e dos itens`
-6. `data/` — `itens.csv`.
-   Commit: `Terraria Editor 3DS: base de itens`
-7. Raiz — `README.md` (substituir o existente), `Makefile`,
-   `TerrariaEditor3DSReal.rsf`, `banner.png`, `icon.png`.
-   Commit: `Terraria Editor 3DS: v0.2 com lista, icones e escrita bloqueada`
-8. `.github/workflows/` — `build.yml`.
-   Commit: `Terraria Editor 3DS: build no GitHub Actions`
+1. `docs/` — `upload-github.md`, `itens-e-sprites.md`.
+   Commit: `Terraria Editor 3DS: docs da grade estilo PKSM`
+2. `tools/` — `sprites.zip` (420 ícones; os 2 itens que não existem
+   no 3DS sem moldura vermelha assada), `gerar_itens.py`,
+   `reembalar_sprites.py` (novo).
+   Commit: `Terraria Editor 3DS: icones sem moldura assada e reembalador`
+3. Raiz — `README.md` (substituir o existente).
+   Commit: `Terraria Editor 3DS: README da v0.3 em grade`
+4. `source/` — `main.c` (UI em grade 6×4, busca, tema preto+roxo),
+   `sprite.c` (correção de cor RGBA→ABGR).
+   Commit: `Terraria Editor 3DS: grade estilo PKSM e cores corrigidas`
+
+O cache do Actions guarda só `tools/bin/`, então o `sprites.zip`
+novo não é sobrescrito por cache antigo.
 
 ## Não enviar
 
+- `mockups/` (inclui `mockups/resultado/` — imagens do resultado
+  para o Guigo ver antes do teste, não vão ao repositório);
 - `banner-opcoes/`, `icon-opcoes/`, `banner-antes-preto-roxo.png`;
 - `source/itens.h` (lista inicial substituída pela base gerada);
 - `romfs/sprites/*.png` e `romfs/sprites/manifesto.csv` soltos — os
   420 PNGs vão somente dentro de `tools/sprites.zip` e o workflow os
   extrai para `romfs/sprites/`, exigindo exatamente 420;
+- banner/ícone/RSF/Makefile/workflow (nada disso mudou na v0.3);
 - qualquer save, dump de extdata ou binário do TerraInveditThreedee.
 
 ## Verificação depois do último commit
 
 1. Confirmar na página do repositório que o commit HEAD é o do
-   workflow e anotar o SHA curto exibido.
+   passo 4 (`source/`) e anotar o SHA curto exibido.
 2. Abrir somente para leitura:
    `https://api.github.com/repos/DarknessMetal7/Terraria-Editor-3DS/actions/runs?per_page=3`
 3. Conferir se o run mais recente pertence a este repositório e se
-   `head_sha` começa com o SHA do commit do workflow. Reportar `id`,
+   `head_sha` começa com o SHA do commit do passo 4. Reportar `id`,
    `head_sha` (7 caracteres), `status` e `conclusion`.
 4. Se `status` ainda for `queued`/`in_progress`, aguardar e repetir a
    leitura da API; não confiar apenas em relato visual da página.
 5. Se `conclusion` for `success`, o link de download é
    `https://github.com/DarknessMetal7/Terraria-Editor-3DS/actions/runs/<id>`
    e o artefato esperado é `TerrariaEditor3DS` com `.3dsx`, `.smdh`
-   e `.cia`.
+   e `.cia`. Mandar ao Guigo as imagens de `mockups/resultado/`
+   junto do link, antes do teste (regra dele).
 6. Se falhar, ler o log do passo que falhou antes de alterar qualquer
    arquivo; corrigir a causa no workspace, reenviar só o arquivo
    alterado pela web e verificar o novo HEAD pela API. Não repetir um
@@ -65,8 +63,11 @@ tem workflow.
 
 ## Estado de segurança desta versão
 
-A v0.2 navega por 420 itens, mostra ícone original embutido,
-quantidade e máximo por slot, mas **não lê nem escreve save**. Os
-dois itens posteriores ao 3DS ficam só de vitrine. A escrita continua
-bloqueada até as amostras controladas de `docs/formato-save.md`
-confirmarem layout, transformação do inventário, IDs e integridade.
+A v0.3 navega em grade por 420 itens, mostra ícone original
+embutido, quantidade e máximo por slot, busca por nome, mas **não lê
+nem escreve save**. Os dois itens posteriores ao 3DS aparecem igual
+aos demais, só com contorno vermelho no quadro, e nunca são
+adicionados. A escrita continua bloqueada até as amostras
+controladas de `docs/formato-save.md` confirmarem layout,
+transformação do inventário, IDs e integridade — falta a região do
+jogo do Guigo e os dumps de extdata de personagem descartável TESTE.

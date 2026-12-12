@@ -113,8 +113,10 @@ Em vez disso, cada item tem um **ícone pixel-art original 32×32 gerado por
 código** (`tools/gerar_itens.py`): forma pela categoria (picareta/espada/
 bloco/frasco de poção/lingote/elmo/baú…), cor pelo material do nome
 (cobre, ouro, madeira, pedra…) ou por hash do nome interno, contorno
-escuro, fundo transparente. Itens de vitrine ganham moldura e risco
-vermelhos. São ícones de identificação, **não** réplicas dos sprites do
+escuro, fundo transparente. Item que não existe no 3DS tem ícone
+igual aos demais — quem marca é a UI, com contorno vermelho no
+quadro da grade, sem texto (regra do usuário, 2026-12-11). São
+ícones de identificação, **não** réplicas dos sprites do
 jogo, e não devem ser descritos como "sprites do Terraria".
 
 O pacote é substituível: se um dia houver permissão/licença clara para os
@@ -189,8 +191,9 @@ Passos para quem for mexer no app/CI:
    Categorias novas: a lista `CATEGORIAS` precisa virar
    `{"Todas","Ferramentas","Armas","Blocos","Pocoes","Material","Equipamentos","Diversos"}`
    (note: "Poco" vira "Pocoes" e entra "Equipamentos").
-   Item com `vitrine=1`: mostrar marcado (ex.: texto vermelho "VITRINE")
-   e nunca permitir quantidade/injeção.
+   Item com `vitrine=1`: mostrar igual aos demais, só com contorno
+   vermelho no quadro (sem texto marcando), e nunca permitir
+   quantidade/injeção.
 3. **Desenhar o ícone** — o citro2d não carrega PNG direto. Opções:
    (a) decodificar o PNG 32×32 sob demanda com um decoder de arquivo
    único (ex.: stb_image, domínio público/MIT) e subir textura só do item

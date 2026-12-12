@@ -10,7 +10,7 @@ por DarknessMetal7
 | `source/itens_gerados.h` | Mesma base em C, pronta para o app (ASCII) |
 | `romfs/sprites/0001.png` … `0420.png` | 420 ícones originais 32×32 |
 | `romfs/sprites/manifesto.csv` | Manifesto com sha256 de cada PNG |
-| `tools/sprites.zip` | Pacote para o CI (sprites/ + manifestos), ~160 KB |
+| `tools/sprites.zip` | Pacote para o CI (sprites/ + manifestos), ~200 KB |
 | `tools/gerar_itens.py` | Gerador (dados + ícones + zip), reproduzível |
 | `tools/verificar_sprites.py` | Verificação de contagem/integridade |
 
@@ -55,7 +55,9 @@ disso, a base entregue é o subconjunto que dá para defender linha a linha:
   amaldiçoado (5064) e Zapinador (5075).
 - **Vitrine** (2): Zenith (4956, item da 1.4) e Snowfall Block (3755,
   faixa 1.3.2) — existem só para demonstrar/marcar a regra: posterior ao
-  3DS = visível com moldura vermelha no ícone, nunca injetável.
+  3DS = visível igual aos demais, só com contorno vermelho no quadro
+  da grade (desenhado pela UI, sem texto/moldura assada no ícone),
+  nunca injetável.
 
 ### Lacunas conhecidas (não inventar)
 
@@ -110,20 +112,138 @@ base legal clara para redistribuir os sprites oficiais embutidos no
 homebrew, **nenhum sprite oficial foi baixado ou embutido**.
 
 Em vez disso, cada item tem um **ícone pixel-art original 32×32 gerado por
-código** (`tools/gerar_itens.py`): forma pela categoria (picareta/espada/
-bloco/frasco de poção/lingote/elmo/baú…), cor pelo material do nome
-(cobre, ouro, madeira, pedra…) ou por hash do nome interno, contorno
-escuro, fundo transparente. Item que não existe no 3DS tem ícone
-igual aos demais — quem marca é a UI, com contorno vermelho no
-quadro da grade, sem texto (regra do usuário, 2026-12-11). São
-ícones de identificação, **não** réplicas dos sprites do
-jogo, e não devem ser descritos como "sprites do Terraria".
+código** (`tools/gerar_itens.py`, função `icone()`), **redesenhado item a
+item em 2026-12-11** depois do teste no 3DS real (os ícones antigos eram
+genéricos demais — "caixinhas parecidas"). A regra do redesenho, pedida
+pelo Guigo: **o mais parecido possível com o item real para reconhecer
+pelo desenho**, mantendo o desenho nosso (sem extrair sprite oficial).
+Cada ícone combina três coisas, nesta ordem: **silhueta característica**
+do item, **cor do material/item** e um **detalhe marcante** quando cabe
+em 32×32 sem virar ruído. Contorno escuro consistente e fundo
+transparente, para ler bem no fundo roxo escuro da grade (~36 px) e no
+painel (96×96, escala nearest). Item que não existe no 3DS (Zenith,
+Snowfall Block) tem ícone igual aos demais — quem marca é a UI, com
+contorno vermelho no quadro da grade, sem texto (regra do usuário,
+2026-12-11). São ícones de identificação fiéis ao item, **não** réplicas
+pixel a pixel dos sprites do jogo, e não devem ser descritos como
+"sprites do Terraria".
+
+Formas por tipo (despacho por nome do item, não só por categoria):
+
+- **Armas/ferramentas:** espada larga diagonal com guarda e cabo (curta
+  mais curta; Muramasa curvada tipo katana; Light's Bane serrilhada roxa;
+  Blade of Grass verde-folha; Night's Edge roxa com fio vermelho; Volcano
+  com chamas; Starfury dourada com estrela; Zenith com lâmina arco-íris e
+  brilho); fasesabres/faselâminas com lâmina brilhante de núcleo branco na
+  cor do nome; arco em "C" com corda e flecha encaixada (Demon Bow roxo
+  com chifres, Molten Fury com chamas nas pontas); flecha diagonal com
+  penas (flamejante com fogo, profana roxa, do Jester com estrela);
+  picareta com cabeça curva de duas pontas, machado em cunha com fio
+  claro, martelo de cabeça retangular, hamaxe combinando os dois lados;
+  pistola de perfil, mosquete longo com coronha de madeira, Minishark em
+  forma de tubarão (barbatana, cauda, dentes), Space Gun futurista ciano,
+  Phoenix Blaster laranja com chama, Sandgun com areia, Egg Cannon e Star
+  Cannon como canhão (ovo/estrela na boca), Zapinator verde com antena;
+  cajado/cetro com orbe na cor da gema, Flower of Fire como flor em
+  chamas, Magic Missile roxo, Water Bolt como livro com raio, Flamelash
+  como chicote de fogo, Vilethorn como vinha com espinhos, Demon Scythe
+  como foice; bumerangue em crescente, Thorn Chakram como anel com
+  espinhos, mangual (Ball O' Hurt/Blue Moon/Sunfury) com corrente e bola
+  de espinhos; lança/tridente/lança sombria, arpão, zarabatana, shuriken
+  de 4 pontas, faca de arremesso (envenenada com ponta verde), glowstick
+  brilhante, munição (bola de mosquete, bala de prata em cartucho, tiro
+  de meteoro com chama).
+- **Equipamentos:** elmo com visor e proteção do nariz (Shadow com
+  chifres, Necro com olhos laranja, Meteor/Molten com chama, Mining com
+  lâmpada, Diving redondo com vigia); chapéus próprios (Wizard pontudo
+  com estrela, Top Hat com faixa, Summer de palha, Bunny Hood com
+  orelhas, boné do Plumber/Hero, Archaeologist, Ninja Hood com faixa dos
+  olhos, Robot quadrado com antena, Mime Mask branca, Fish Bowl com
+  peixinho dentro, Gold Crown com gemas, Familiar Wig como cabelo);
+  peitoral/camiseta com mangas (chainmail com anéis, scalemail com
+  escamas, tuxedo com gravata borboleta, robe longa com estrela); calça e
+  grevas de duas pernas (grevas com joelheira); botas de perfil (Hermes
+  com asa, Rocket com chama, Flipper como nadadeiras); acessórios pelo
+  objeto real: relógio de bolso, medidor de profundidade, óculos de
+  proteção/escuros, anel com gema (Band), espelho mágico oval com cabo,
+  nuvem na garrafa, escudo de cobalto, ferradura, balão vermelho, orbe
+  das sombras, caveira de obsidiana com olhos de fogo, garras, tornozeleira
+  com asinha, almofada de pum rosa, algema, aglet, boneco vodu com alfinete.
+- **Poções/comida:** frasco de vidro com rolha e **líquido na cor de cada
+  poção** (cura vermelha, mana azul, restauração rosa, obsidian skin
+  roxo-escura, swiftness verde-água, spelunker dourada, night owl azul
+  escura, gravitation roxa etc. — tabela `COR_POCAO` no gerador), frasco
+  menor nas "Lesser", e um símbolo do efeito sobre o líquido (cruz na
+  cura, estrela na mana, coração na restauração, olho na hunter, alvo na
+  archery, ondas na water walking…); Ale em caneca com espuma, Bowl of
+  Soup em tigela com vapor.
+- **Blocos/construção:** bloco quadrado com textura do material (terra
+  marrom com pontinhos, pedra rachada, areia, cinzas, lama, argila,
+  ebonstone roxo, snowfall branco com flocos), tijolo com fiadas e juntas
+  desencontradas na cor do material, parede como painel mais escuro do
+  mesmo material, plataforma de madeira com suportes, vidro com brilho
+  diagonal, madeira com veio e nó, tocha com chama (Tiki Torch de bambu),
+  Spike como fileira de espinhos, Cactus verde com braços e flor.
+- **Materiais:** minério como pedra cinza com veios na cor do metal
+  (meteorito/hellstone/obsidiana como rocha própria, hellstone com
+  rachaduras de lava), barra como lingote com topo claro e frente na cor
+  do metal, moeda redonda com estrela, gema facetada na cor dela, gel
+  azul com carinha, coração, lente como olho (Black Lens escura),
+  cogumelo com chapéu e pintas (Vile roxo, Glowing ciano brilhante),
+  sementes em saquinho com broto e pontinhos na cor da planta, flores
+  próprias (girassol, daybloom amarela, moonglow azul, blinkroot rosa,
+  deathweed roxa, waterleaf azul, fireblossom com chama), bolota,
+  garrafa vazia/água engarrafada, osso, corrente de elos, gancho, teia,
+  ferrão listrado, vinha com folhas, seda dobrada, carretel de linha,
+  couro, peixinho dourado, coral rosa, barbatana de tubarão na água,
+  pena, mandíbula, peças de arma, chave dourada/das sombras, esporos da
+  selva, pano rasgado, alma da corrosão como chama espectral verde.
+- **Móveis/diversos:** porta, mesa, cadeira, banco, baú com tampa e fecho
+  (dourado/das sombras na cor), fornalha de pedra com fogo (Hellforge
+  escura), bigorna de perfil, bancada, serraria com disco, estátua de
+  anjo com asas / de armadura, porquinho com moeda entrando, vela, lustre
+  e candelabro com velas, lanternas (corrente, chinesa vermelha, caveira,
+  poste), livro e estante de livros, bomba com pavio (grudenta com gosma
+  verde), dinamite em feixe, granada segmentada, placa, vaso de argila /
+  rosa com flor, cama com travesseiro e cobertor, lápide, tear, piano com
+  teclas, cômoda com espelho, banheira com espuma, bandeira no mastro na
+  cor dela, barril/keg com aros, panela com vapor, cofre com dial, lata
+  de lixo, trono, vaso sanitário, relógio de pêndulo, olho suspeito
+  (olho do Eye of Cthulhu com veias), comida de verme, recheio
+  amaldiçoado como assado com osso, estandarte goblin com caveira, worm
+  segmentado rosa, cristal da vida em forma de coração e cristal de mana
+  em forma de estrela, estrela caída.
+
+Cores por material (tabela `CORES_MATERIAL`): platina cinza-azulada,
+tungstênio cinza-esverdeado, chumbo ardósia, estanho cinza quente, cobre
+laranja-marrom, ferro cinza, prata clara, ouro dourado, demonita roxa,
+meteoro marrom-avermelhado, molten/hellstone laranja de lava, obsidiana
+quase preta roxa, shadow roxo, necro osso, jungle verde, cobalto azul,
+madeira marrom, pedra cinza — e cores próprias de itens nomeados (arco
+demoníaco roxo, Minishark cinza-azulado, Space Gun ciano, etc.). Só cai
+em cor por hash quem não tem material nem cor própria conhecida.
+
+Exceções honestas (itens difíceis de representar em 32×32, ficaram mais
+genéricos que os demais): **Aglet** (ponta de cadarço — virou cápsula
+dourada), **Illegal Gun Parts** (peças soltas — silhueta de arma +
+engrenagem), **Depth Meter** (medidor — mostrador genérico), **Purification/
+Vile Powder** e **sementes** (saquinhos parecidos, diferenciados pela cor
+do conteúdo), **Tattered Cloth** e **Leather** (pedaços de pano/couro),
+**Rotten Chunk** (bola de carne), **Worm Food/Cursed Stuffing** (comida de
+invocação, forma aproximada), **paredes** (painel escuro do material —
+menos marcantes que o bloco correspondente) e **hamaxes** (cabeça dupla
+picareta+machado lê melhor ampliada que na grade). Nesses, o nome na tela
+continua sendo a referência principal.
+
+Conferência visual: `mockups/resultado/folha_icones.png` — amostra de 48
+itens variados ampliados 4× sobre o fundo roxo escuro da grade, com nome
+embaixo, para o Guigo aprovar o reconhecimento antes do teste no 3DS.
 
 O pacote é substituível: se um dia houver permissão/licença clara para os
 sprites oficiais, basta trocar os PNGs mantendo os nomes
 `romfs/sprites/NNNN.png` e regenerar o manifesto — o app não muda.
 
-Tamanho: 420 PNGs ≈ 1,7 MB soltos, **~160 KB** no `tools/sprites.zip`.
+Tamanho: 420 PNGs ≈ 1,7 MB soltos, **~200 KB** no `tools/sprites.zip`.
 Leve para o Old 3DS se o app decodificar **sob demanda** (só o item
 selecionado + vizinhos), sem carregar os 420 na RAM.
 

@@ -3,11 +3,14 @@
 **By DarknessMetal7**
 
 Homebrew para Nintendo 3DS, em pt-BR, para adicionar itens ao
-personagem do **Terraria 3DS** — com sprite de cada item e quantidade
+personagem do **Terraria 3DS** — com ícone de cada item e quantidade
 até o máximo que o jogo permite num slot.
 
-> **Estado honesto (v0.2): interface pronta, escrita BLOQUEADA.**
-> Dá para navegar na lista, trocar de categoria, ajustar a quantidade
+> **Estado honesto (v0.3): visual novo em grade, escrita BLOQUEADA.**
+> A v0.3 refez a interface no modelo da grade de Pokémon do PKSM:
+> grade de toque com os ícones dos itens na tela de baixo e o item
+> selecionado grande na tela de cima, tema preto+roxo. Dá para
+> navegar, trocar de categoria, buscar por nome, ajustar a quantidade
 > e abrir a tela de confirmação — mas **nenhum arquivo do jogo é lido
 > ou escrito**. O formato do save do Terraria 3DS ainda não foi
 > confirmado, e escrever sem o formato confirmado arriscaria corromper
@@ -19,17 +22,22 @@ Repositório: https://github.com/DarknessMetal7/Terraria-Editor-3DS
 
 ## Controles
 
-### Lista de itens
+### Grade de itens (tela de baixo, estilo PKSM)
 | Botão | Ação |
 |---|---|
-| D-pad / Circle Pad Cima-Baixo | Navegar (segurar repete) |
-| D-pad Esq/Dir | Pular uma página (11 itens) |
+| D-pad / Circle Pad | Mover na grade 6×4 (segurar repete) |
 | L / R | Trocar de categoria |
 | A | Abrir a tela de confirmação do item |
+| Y | Buscar por nome (teclado na tela de baixo) |
 | SELECT | Diagnóstico do save (somente leitura) |
-| Toque na lista | Seleciona; tocar de novo no mesmo item abre a confirmação |
-| Toque no título da categoria | Troca de categoria |
+| Toque num item | Seleciona; tocar de novo no mesmo item abre a confirmação |
+| Toque nas pontas do cabeçalho | Troca de categoria |
 | START | Sair |
+
+O item selecionado aparece grande na tela de cima, com nome,
+categoria, quantidade e máximo por slot. Item que não existe na
+versão 3DS aparece igual aos demais, só com **contorno vermelho no
+quadro** — e nunca pode ser adicionado.
 
 ### Tela de confirmação
 | Botão | Ação |
@@ -50,8 +58,9 @@ aberto, e nunca passa do máximo do slot.
 - **420 itens** na base atual (`source/itens_gerados.h`, gerada por
   `tools/gerar_itens.py` a partir de `data/itens.csv`): ferramentas,
   armas, blocos, poções, materiais, equipamentos e diversos da era
-  do Terraria 3DS (equivalente ao PC 1.2.x). Os **2 itens de vitrine**
-  (que não existem no 3DS) aparecem marcados `[VITRINE]` em vermelho
+  do Terraria 3DS (equivalente ao PC 1.2.x). Os **2 itens que não
+  existem no 3DS** (Zenith e Snowfall Block) aparecem igual aos
+  demais, só com **contorno vermelho no quadro**, sem texto marcando,
   e **nunca** são injetáveis — regra geral do projeto.
 - **Máximo por slot** real do jogo por item (999, 99, 30, 1 etc.,
   conforme a base de dados); a quantidade nunca passa dele.
@@ -61,8 +70,9 @@ aberto, e nunca passa do máximo do slot.
   `tools/sprites.zip` e o GitHub Actions extrai para
   `romfs/sprites/` antes de compilar, exigindo exatamente 420 PNGs;
   se o zip sumir ou vier incompleto, o build falha.
-- Fundos das duas telas (`gfx/top.png` / `gfx/bottom.png`) vão
-  embutidos via atlas tex3ds.
+- Tema preto+roxo desenhado por código (fundo sólido); os fundos
+  antigos (`gfx/top.png` / `gfx/bottom.png`) continuam no atlas,
+  mas a v0.3 não os desenha.
 
 ## Segurança do save
 
@@ -101,8 +111,9 @@ aberto, e nunca passa do máximo do slot.
 
 - **Todos os modelos da família 3DS**: Old 3DS, Old 3DS XL, New 3DS,
   New 3DS XL, 2DS e New 2DS XL. O RSF usa `SystemMode: 64MB`, o app
-  não usa ZL/ZR nem C-stick, não exige efeito 3D e carrega só um
-  sprite de item por vez (leve para o Old 3DS).
+  não usa ZL/ZR nem C-stick, não exige efeito 3D e carrega só os
+  ícones da página atual da grade (24 texturas pequenas, leve para
+  o Old 3DS).
 - Requisito: console com CFW (Luma3DS). Funciona 100% offline.
 
 ## Build
@@ -154,13 +165,11 @@ Subir só o que o build usa — as pastas de opções de arte
 3. **.3dsx:** copie o `.3dsx` e o `.smdh` para
    `sdmc:/3ds/TerrariaEditor3DS/` e abra pelo Homebrew Launcher.
 
-## Limitações conhecidas (v0.2)
+## Limitações conhecidas (v0.3)
 
 - **Não testado em 3DS real** — primeiro build é no GitHub Actions.
 - **Não lê nem escreve save** — escrita bloqueada até o formato ser
   confirmado (ver acima). É de propósito.
 - Parte dos nomes ainda está em inglês na base gerada (pt-BR só
   onde confirmado); tradução completa é trabalho da frente de dados.
-- Sem busca por texto (categorias + página + toque cobrem a lista
-  atual); sem edição de baús do mundo — escopo é o inventário do
-  personagem.
+- Sem edição de baús do mundo — escopo é o inventário do personagem.

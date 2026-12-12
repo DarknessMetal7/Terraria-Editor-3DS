@@ -4,7 +4,10 @@
  * Pipeline (mesmo dos projetos irmaos, verificado neles): o lodepng
  * decodifica o PNG para RGBA8 (linha 0 = topo); o 3DS guarda
  * texturas em blocos 8x8 (ordem de Morton), entao os pixels sao
- * reescritos nessa ordem. A textura tem dimensoes potencia de 2
+ * reescritos nessa ordem, com conversao RGBA -> ABGR via
+ * __builtin_bswap32 em cada pixel (sem isso as cores saem lavadas/
+ * cinza — bug conhecido da familia, corrigido aqui na v0.3).
+ * A textura tem dimensoes potencia de 2
  * (min. 64, max. 1024) e a subtextura aponta so para a regiao
  * usada. UVs: top=1.0f, bottom=1-h/th (padrao citro2d/tex3ds). */
 #include "sprite.h"
@@ -58,7 +61,9 @@ static int tentar_carregar(const char *path, SpriteItem *sp) {
             u32 off = ((((j >> 3) * (tw >> 3) + (i >> 3)) << 6) +
                        ((i & 1) | ((j & 1) << 1) | ((i & 2) << 1) | ((j & 2) << 2) |
                         ((i & 4) << 2) | ((j & 4) << 3)));
-            ((u32 *)tex->data)[off] = ((u32 *)rgba)[(size_t)j * w + i];
+            /* RGBA (lodepng) -> ABGR (textura do 3DS) */
+            ((u32 *)tex->data)[off] =
+                __builtin_bswap32(((u32 *)rgba)[(size_t)j * w + i]);
         }
     }
     free(rgba);

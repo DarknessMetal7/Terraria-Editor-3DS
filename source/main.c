@@ -1,4 +1,4 @@
-/* Terraria Editor 3DS — v0.3 (grade estilo PKSM, escrita BLOQUEADA)
+/* Terraria Editor 3DS — v0.3.1 (grade estilo PKSM, escrita BLOQUEADA)
  * por DarknessMetal7.
  *
  * Visual (Opcao A da familia, tema preto+roxo): grade de toque na
@@ -46,8 +46,10 @@
  *
  * Controles:
  *   Lista:      D-pad/Circle Pad move na grade (esq/dir +-1,
- *               cima/baixo +-6, segurar repete, para nas pontas
- *               sem circular) - L/R categoria - A abrir item
+ *               cima/baixo +-6 sem trocar de coluna na ultima
+ *               linha incompleta, segurar repete, para nas
+ *               pontas sem circular) - L/R categoria - A abrir
+ *               item - B limpa a busca (ou volta p/ Todos)
  *               Y ou toque na lupa "Buscar": teclado do sistema
  *               (swkbd) - SELECT diagnostico
  *               toque num botao de categoria filtra na hora;
@@ -58,6 +60,7 @@
  *   Confirmar:  Esq/Dir -1/+1 - Baixo/Cima -10/+10 - Y maximo
  *               X voltar p/ 1 - A confirmar - B voltar
  *               toque nos botoes da tela de baixo tambem funciona
+ *               (segurar -/+ repete, igual ao D-pad)
  *   Diagnostico/Resultado: B ou A volta
  *   START: sair (em qualquer tela)
  */
@@ -317,12 +320,33 @@ static void trocarCategoria(int delta) {
     selecionarCategoria((cat + delta + NUM_CATEGORIAS) % NUM_CATEGORIAS);
 }
 
-/* move na grade sem circular: para nas pontas (clamp) */
+/* move na grade sem circular: para nas pontas (clamp).
+ * Cima/baixo nao troca de coluna: na ultima linha incompleta,
+ * descer de uma coluna sem item abaixo fica onde esta (antes
+ * pulava para o ultimo item da lista, de outra coluna). */
 static void moverGrade(int delta) {
+    int novo;
     if (numFiltro == 0) return;
-    sel += delta;
+    novo = sel + delta;
+    if (delta == GRADE_COLS || delta == -GRADE_COLS) {
+        if (novo < 0 || novo >= numFiltro) return;
+        sel = novo;
+        return;
+    }
+    sel = novo;
     if (sel < 0) sel = 0;
     if (sel >= numFiltro) sel = numFiltro - 1;
+}
+
+/* B na lista: limpa a busca ativa; sem busca, volta p/ Todos */
+static void limparBuscaOuCategoria(void) {
+    if (busca[0] != '\0') {
+        busca[0] = '\0';
+        sel = 0;
+        rebuildFiltro();
+    } else {
+        selecionarCategoria(0);
+    }
 }
 
 /* segurar p/ repetir: dispara no toque, depois de ~0,35s repete */
@@ -560,7 +584,7 @@ static void desenharPainelItemTopo(int confirmando) {
                        COL_BRANCO, 0.5f);
         drawTextEscala(162, 86, "Tente outra busca ou categoria.",
                        COL_CINZA, 0.45f);
-        drawTextEscala(162, 156, "Y/lupa: buscar   botoes: categoria",
+        drawTextEscala(162, 156, "B: limpar busca/categoria",
                        COL_CINZA, 0.42f);
         desenharRodapeTopo();
         return;
@@ -612,7 +636,7 @@ static void desenharPainelItemTopo(int confirmando) {
                        COL_CINZA, 0.42f);
         drawTextEscala(162, 176, "Categoria: botoes ou L/R",
                        COL_CINZA, 0.42f);
-        drawTextEscala(162, 192, "SELECT: diagnostico", COL_CINZA, 0.42f);
+        drawTextEscala(162, 192, "SELECT: diagnostico  B: limpar", COL_CINZA, 0.42f);
         desenharRodapeTopo();
     }
 }
@@ -706,6 +730,12 @@ static void desenharBaixoLista(void) {
     /* linha de informacao + botao lupa "Buscar" (teclado swkbd) */
     C2D_DrawRectSolid(0, 46, 0, 320, 20, COL_PANEL);
     C2D_DrawRectSolid(0, 64, 0, 320, 2, COL_ROXO);
+    /* barrinha de progresso: quanto da lista ja foi rolado */
+    if (totalPaginas > 0)
+        C2D_DrawRectSolid(0, 64, 0,
+                          320.0f * (float)(pagina + 1) /
+                              (float)totalPaginas,
+                          2, COL_CIANO);
     if (busca[0] != '\0')
         snprintf(linha, sizeof(linha), "\"%s\"  %d %s  pag %d/%d",
                  busca, numFiltro, numFiltro == 1 ? "item" : "itens",
@@ -826,7 +856,17 @@ int main(int argc, char *argv[]) {
         u32 kDown = hidKeysDown();
         u32 kHeld = hidKeysHeld();
         touchPosition tp = {0, 0};
-        if (kDown & KEY_TOUCH) hidTouchRead(&tp);
+        static int toqueFrames = 0;
+        static int toqueComecouConfirmar = 0;
+        if (kHeld & KEY_TOUCH) {
+            hidTouchRead(&tp);
+            toqueFrames++;
+            if ((kDown & KEY_TOUCH) && tela == TELA_CONFIRMAR)
+                toqueComecouConfirmar = 1;
+        } else {
+            toqueFrames = 0;
+            toqueComecouConfirmar = 0;
+        }
         if (kDown & KEY_START) break;
 
         if (kHeld & (KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT |
@@ -848,6 +888,7 @@ int main(int argc, char *argv[]) {
             if (kDown & KEY_L) trocarCategoria(-1);
             if (kDown & KEY_R) trocarCategoria(1);
             if ((kDown & KEY_A) && numFiltro > 0) tela = TELA_CONFIRMAR;
+            if (kDown & KEY_B) limparBuscaOuCategoria();
             if (kDown & KEY_Y) abrirBusca();
             if (kDown & KEY_SELECT) {
                 save_reexecutar_diagnostico();
@@ -893,10 +934,21 @@ int main(int argc, char *argv[]) {
                 if (kDown & KEY_X) definirQtd(1);
                 if (kDown & KEY_B) tela = TELA_LISTA;
                 if (kDown & KEY_A) confirmar();
-                if (kDown & KEY_TOUCH) {
+                if (kHeld & KEY_TOUCH) {
+                    /* toque inicial aciona qualquer botao; segurar
+                     * repete so -/+ (e so se o toque comecou nesta
+                     * tela, p/ o dedo que abriu o item nao mexer
+                     * na quantidade sem querer) */
+                    int repetindo = !(kDown & KEY_TOUCH) &&
+                        toqueComecouConfirmar && toqueFrames > 21 &&
+                        (toqueFrames % 4) == 0;
+                    if ((kDown & KEY_TOUCH) || repetindo)
                     for (int i = 0; i < NUM_BOTOES; i++) {
                         const Botao *b = &BOTOES[i];
                         if (!tocouEm(tp, b->x, b->y, b->w, b->h))
+                            continue;
+                        if (repetindo && b->acao != BTN_MENOS &&
+                            b->acao != BTN_MAIS)
                             continue;
                         if (b->acao == BTN_MENOS)
                             definirQtd(qtdSel() - 1);

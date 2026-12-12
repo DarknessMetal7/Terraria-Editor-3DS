@@ -329,9 +329,9 @@ def icone(linha):
             for i,x in enumerate(range(6,24,6)): ell([x,14-i*2,x+8,22-i*2],c)
         else:
             rect([8,9,24,25],c); rect([8,9,24,14],light); rect([14,16,18,21],dark)
-    if linha["vitrine"]:
-        d.rectangle([0,0,31,31],outline=(235,60,60,255),width=3)
-        d.line([3,28,28,3],fill=(235,60,60,200),width=2)
+    # Item que nao existe no 3DS: icone igual aos demais. Quem marca
+    # e a UI, com contorno vermelho no quadro da grade (regra do
+    # usuario 2026-12-11: nada de texto/moldura assada no icone).
     return img
 
 def main():

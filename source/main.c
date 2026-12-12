@@ -35,6 +35,10 @@
  *   ele nao existe na versao 3DS e nao pode ser adicionado;
  * - quantidade nunca acima do maximo do jogo por slot;
  * - icones embutidos no app (romfs), sem download extra;
+ * - BGM em loop (NDSP) na tela principal, embutida no romfs
+ *   (romfs:/bgm.wav, 22050 Hz mono); pausa fora dela e no teclado
+ *   de busca, retoma do mesmo ponto (source/audio.c). Som do
+ *   banner do HOME Menu: banner.wav na raiz, so no .cia;
  * - todos os modelos 3DS (SystemMode 64MB no RSF), sem ZL/ZR,
  *   sem C-stick e sem 3D obrigatorio;
  * - tudo em pt-BR (textos na tela em ASCII, sem depender de fonte
@@ -69,6 +73,7 @@
 #include "itens_gerados.h"
 #include "save.h"
 #include "sprite.h"
+#include "audio.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -495,7 +500,9 @@ static void abrirBusca(void) {
     swkbdSetButton(&swkbd, SWKBD_BUTTON_LEFT, "Cancelar", false);
     swkbdSetButton(&swkbd, SWKBD_BUTTON_RIGHT, "Buscar", true);
     digitado[0] = '\0';
+    audio_pausar(1); /* teclado nao e a tela principal: sem BGM */
     botao = swkbdInputText(&swkbd, digitado, sizeof(digitado));
+    audio_pausar(0);
     if (botao != SWKBD_BUTTON_RIGHT) return; /* cancelou: nada muda */
 
     normalizarBusca(digitado, nova, sizeof(nova));
@@ -810,6 +817,7 @@ int main(int argc, char *argv[]) {
     textBuf = C2D_TextBufNew(4096);
 
     romfsInit();
+    audio_init(); /* BGM em loop na tela principal (romfs:/bgm.wav) */
     save_init(); /* diagnostico somente-leitura; nao escreve nada */
     rebuildFiltro();
 
@@ -910,6 +918,11 @@ int main(int argc, char *argv[]) {
             if (kDown & (KEY_B | KEY_A)) tela = TELA_LISTA;
         }
 
+        /* BGM so na tela principal: pausa nas outras telas e
+         * retoma do mesmo ponto ao voltar (audio.c so chama o
+         * DSP quando o estado muda). */
+        audio_pausar(tela != TELA_LISTA);
+
         atualizarCacheIcones();
 
         C3D_FrameBegin(0);
@@ -926,6 +939,7 @@ int main(int argc, char *argv[]) {
         C3D_FrameEnd(0);
     }
 
+    audio_exit();
     liberarCacheIcones();
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
     romfsExit();

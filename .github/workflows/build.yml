@@ -169,6 +169,8 @@ jobs:
           # banner.wav faltar, o build falha de proposito para o som
           # nao sumir em silencio. So toca com o .cia instalado no
           # HOME Menu, nao pelo .3dsx.
+          test -s banner.wav
+          md5sum banner.wav
           tools/bin/bannertool makebanner -i banner.png -a banner.wav -o build/banner.bnr
           tools/bin/bannertool makesmdh -s "Terraria Editor 3DS" -l "Terraria Editor 3DS" -p "DarknessMetal7" -i icon.png -o build/icon.icn
           test -f build/banner.bnr

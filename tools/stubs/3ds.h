@@ -95,3 +95,50 @@ void swkbdSetInitialText(SwkbdState *swkbd, const char *text);
 void swkbdSetButton(SwkbdState *swkbd, SwkbdButton button,
                     const char *text, bool submit);
 SwkbdButton swkbdInputText(SwkbdState *swkbd, char *buf, size_t bufsize);
+
+/* NDSP (audio): assinaturas iguais as da libctru real
+ * (3ds/ndsp/ndsp.h + 3ds/ndsp/channel.h, incluidos pelo <3ds.h>
+ * real), so p/ a checagem de sintaxe. source/audio.c usa isto. */
+typedef enum {
+    NDSP_OUTPUT_MONO = 0,
+    NDSP_OUTPUT_STEREO,
+    NDSP_OUTPUT_SURROUND
+} ndspOutputMode;
+typedef enum {
+    NDSP_INTERP_POLYPHASE = 0,
+    NDSP_INTERP_LINEAR,
+    NDSP_INTERP_NONE
+} ndspInterpType;
+#define NDSP_FORMAT_MONO_PCM16 0x0002
+typedef enum {
+    NDSP_WBUF_FREE = 0,
+    NDSP_WBUF_QUEUED,
+    NDSP_WBUF_PLAYING,
+    NDSP_WBUF_DONE
+} ndspWaveBufStatus;
+typedef struct ndspWaveBuf {
+    union {
+        const void *data_vaddr;
+        const s8 *data_pcm8;
+        const s16 *data_pcm16;
+    };
+    u32 nsamples;
+    struct ndspWaveBuf *next;
+    bool looping;
+    ndspWaveBufStatus status;
+    u32 sequence_id;
+} ndspWaveBuf;
+Result ndspInit(void);
+void ndspExit(void);
+void ndspSetOutputMode(ndspOutputMode mode);
+void ndspChnReset(int id);
+void ndspChnSetInterp(int id, ndspInterpType type);
+void ndspChnSetRate(int id, float rate);
+void ndspChnSetFormat(int id, u16 format);
+void ndspChnSetMix(int id, float mix[12]);
+void ndspChnWaveBufAdd(int id, ndspWaveBuf *buf);
+void ndspChnWaveBufClear(int id);
+void ndspChnSetPaused(int id, bool paused);
+void *linearAlloc(size_t size);
+void linearFree(void *mem);
+Result DSP_FlushDataCache(const void *addr, u32 size);

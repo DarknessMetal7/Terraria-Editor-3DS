@@ -277,55 +277,26 @@ em massa, nenhum repositório clonado/executado):
 Fatos (IDs, nomes, números de empilhamento) são dados de referência; o
 texto deste documento e os ícones são originais do projeto.
 
-## Como integrar (sem alterar Makefile/build.yml/main.c nesta entrega)
+## Integração (já feita — estado atual)
 
-Estado atual: o `Makefile` já tem `ROMFS := romfs` e passa
-`--romfs=$(CURDIR)/$(ROMFS)` ao 3dsxtool; o RSF monta o romfs do `.cia`
-pelo diretório. Ou seja, **o que estiver em `romfs/sprites/` já entra no
-`.3dsx` e no `.cia`** — os 420 PNGs já estão lá. O comentário do Makefile
-que fala em "1.025 PNGs 96x96" é de outro projeto e está desatualizado
-para este: aqui são **420 PNGs 32×32**.
+A integração descrita nas versões anteriores deste documento já
+aconteceu e está no app: `source/main.c` inclui
+`itens_gerados.h` (420 itens, campos `nome/categoria/maxStack`
+mais `id`, `nome_en`, `nome_interno`, `injetavel`, `vitrine`,
+`sprite`), as categorias viraram botões tocáveis (Todos, Armas,
+Vestimentas, Magias e Poções, Ferramentas, Blocos, Materiais,
+Diversos), o ícone é decodificado sob demanda da página atual da
+grade (cache de 24 texturas, leve para o Old 3DS) e o CI extrai
+`tools/sprites.zip` para `romfs/sprites/` exigindo exatamente
+420 PNGs, com o cache do Actions guardando só `tools/bin/`.
+Item com `vitrine=1` aparece igual aos demais, só com contorno
+vermelho no quadro, e nunca é adicionado.
 
-Passos para quem for mexer no app/CI:
-
-1. **CI (build.yml)** — antes do passo "Build 3DSX e SMDH", extrair o
-   pacote e verificar a contagem (falhar o build se divergir):
-   ```yaml
-   - name: Extrair e verificar sprites
-     run: |
-       set -e
-       python3 -m zipfile -e tools/sprites.zip romfs
-       test "$(ls romfs/sprites/*.png | wc -l)" = "420"
-       python3 tools/verificar_sprites.py
-   ```
-   Atenção: o cache atual usa `path: tools` (ferramentas bannertool/
-   makerom). Extrair **depois** da restauração do cache, como acima, para
-   um `sprites.zip` antigo do cache nunca sobrescrever o do repositório;
-   o ideal futuro é estreitar o cache para os dois binários.
-   (O verificador precisa de Pillow; se a imagem do CI não tiver,
-   `pip install pillow` no mesmo passo ou manter só o `test` de contagem.)
-2. **main.c** — trocar `#include "itens.h"` por `#include "itens_gerados.h"`
-   e adaptar: `ITENS`→`ITENS_GERADOS`, `NUM_ITENS`→`NUM_ITENS_GERADOS`
-   (420), campos `nome/categoria/maxStack` iguais, mais `id`, `nome_en`,
-   `nome_interno`, `injetavel`, `vitrine`, `sprite`.
-   Categorias novas: a lista `CATEGORIAS` precisa virar
-   `{"Todas","Ferramentas","Armas","Blocos","Pocoes","Material","Equipamentos","Diversos"}`
-   (note: "Poco" vira "Pocoes" e entra "Equipamentos").
-   Item com `vitrine=1`: mostrar igual aos demais, só com contorno
-   vermelho no quadro (sem texto marcando), e nunca permitir
-   quantidade/injeção.
-3. **Desenhar o ícone** — o citro2d não carrega PNG direto. Opções:
-   (a) decodificar o PNG 32×32 sob demanda com um decoder de arquivo
-   único (ex.: stb_image, domínio público/MIT) e subir textura só do item
-   selecionado (+ cache pequeno dos vizinhos) — recomendado para o
-   Old 3DS; (b) pré-converter para atlas `.t3x` com tex3ds no build.
-   Caminho do arquivo: campo `sprite` já vem como `romfs:/sprites/NNNN.png`,
-   onde NNNN é o **índice** (1…420), não o ID do item (IDs negativos e
-   exclusivos 5xxx não servem como nome de arquivo).
-4. **Regenerar** após qualquer mudança de dados:
-   `python3 tools/gerar_itens.py && python3 tools/verificar_sprites.py`
-   e commitar juntos `data/itens.csv`, `source/itens_gerados.h`,
-   `romfs/sprites/` e `tools/sprites.zip`.
+Para regenerar após qualquer mudança de dados:
+`python3 tools/gerar_itens.py && python3 tools/verificar_sprites.py`
+e subir juntos `data/itens.csv`, `source/itens_gerados.h` e
+`tools/sprites.zip` (os PNGs soltos de `romfs/sprites/` não
+sobem; vão só dentro do zip).
 
 ## Limitações desta entrega
 
@@ -335,5 +306,6 @@ Passos para quem for mexer no app/CI:
   confiança média/baixa precisam de conferência no jogo real.
 - Ícones originais de identificação, não os sprites oficiais.
 - `injetavel=0` em tudo até o formato do save ser confirmado.
-- Nada foi compilado nem testado em 3DS real nesta entrega (só sintaxe do
-  header com gcc e verificação dos arquivos).
+- A base em si foi verificada localmente (contagem, manifesto,
+  sintaxe); a confirmação dos ícones novos é no teste do build
+  atual no 3DS real.

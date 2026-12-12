@@ -5,6 +5,92 @@ GitHub, no Environment 1 já autenticado. Não usar o conector/MCP para
 escrita (retorna 403). Repositório:
 `https://github.com/DarknessMetal7/Terraria-Editor-3DS`, branch `main`.
 
+## Atualização — polimento de uso v0.3.1 (2026-12-12)
+
+Só uso/visual, sem tocar em save, sons, ícones nem base de itens:
+**B** na lista limpa a busca (ou volta para Todos), barrinha ciano
+de progresso da rolagem na grade, cima/baixo sem trocar de coluna
+na última linha incompleta, segurar o toque nos botões −/+ da
+confirmação repete (só se o toque começou nessa tela). A escrita
+no save continua **bloqueada**; `source/save.c`/`save.h` não
+mudaram. Imagens do resultado regeneradas em
+`mockups/resultado/` (não sobem).
+
+Enviar **uma pasta por submissão**, nesta ordem, `source/` por
+último (só o build do HEAD final importa):
+
+1. `docs/` — `upload-github.md` (este roteiro),
+   `itens-e-sprites.md` (seção de integração atualizada: já está
+   integrada, sem os passos antigos).
+   Commit: `Terraria Editor 3DS: roteiro do polimento v0.3.1`
+2. `tools/` — `check_sintaxe.sh` (trava exata: 420 itens, 2 de
+   contorno vermelho, nenhum injetável).
+   Commit: `Terraria Editor 3DS: checagem exata dos 420 itens`
+3. Raiz — `README.md` (v0.3.1, controle B, estado de teste honesto).
+   Commit: `Terraria Editor 3DS: README do polimento v0.3.1`
+4. `source/` — **só `main.c`** (polimento acima; nenhum outro
+   arquivo de `source/` mudou nesta leva).
+   Commit: `Terraria Editor 3DS: B limpa busca, barrinha e toque segurado`
+
+Verificação: igual à seção "Verificação depois do último commit"
+abaixo, com o HEAD sendo o commit do passo 4 (`source/`). No
+teste no 3DS real: B limpando busca/categoria, barrinha andando
+ao rolar as páginas, segurar −/+ por toque repetindo a
+quantidade, e o resto igual (grade, botões, lupa, BGM, banner).
+
+## Atualização — som: BGM em loop + banner.wav (2026-12-12)
+
+Sons criados por nós, escolhidos pelo Guigo: BGM "terraria-animada"
+em loop (NDSP) na tela principal — pausa nas outras telas e no
+teclado de busca, retoma do mesmo ponto — e som de banner no HOME
+Menu (só com o `.cia` instalado, não pelo `.3dsx`). A escrita no
+save continua **bloqueada**; `source/save.c`/`save.h` não mudaram.
+
+Cada commit dispara um build; só o build do HEAD final importa.
+Enviar **uma pasta por submissão**, nesta ordem, com `source/` por
+último para o build final já enxergar sons, RSF e workflow novos:
+
+1. `docs/` — `upload-github.md` (este roteiro).
+   Commit: `Terraria Editor 3DS: roteiro do som (BGM e banner)`
+2. `.github/workflows/` — `build.yml` (valida `banner.wav` e
+   `romfs/bgm.wav` em 22050 Hz mono 16 bits, banner ≤ 3 s, e
+   `dsp::DSP` no RSF; o passo do `.cia` usa `banner.wav` no
+   bannertool no lugar do `silent.wav` gerado).
+   Commit: `Terraria Editor 3DS: build com banner.wav e validacao dos sons`
+3. `tools/` — `check_sintaxe.sh` (mesmas validações de som/RSF).
+   Commit: `Terraria Editor 3DS: checagem local dos sons`
+4. `tools/stubs/` — `3ds.h` (stubs NDSP p/ a checagem local; não
+   afetam o build real).
+   Commit: `Terraria Editor 3DS: stubs NDSP p/ checagem local`
+5. `romfs/` — **só `bgm.wav`** (591 KB, 22050 Hz mono, ~13,7 s;
+   convertido de `sons/terraria-animada.wav`, que era 44100 Hz).
+   Não subir `romfs/sprites/*.png` soltos (continuam só no
+   `tools/sprites.zip`).
+   Commit: `Terraria Editor 3DS: BGM embutida no romfs`
+6. Raiz — `banner.wav` (121 KB, 22050 Hz mono, ~2,8 s; cópia
+   idêntica de `sons/banner-terraria.wav`), `README.md`,
+   `TerrariaEditor3DSReal.rsf` (ganhou `dsp::DSP` no
+   ServiceAccessControl — sem isso o `.cia` não acessa o DSP e a
+   BGM não toca; UniqueId/SystemMode/RomFs inalterados).
+   Commit: `Terraria Editor 3DS: som do banner e dsp no RSF`
+7. `source/` — `audio.c` e `audio.h` (novos: NDSP, um wavebuf com
+   loop por hardware, valida o WAV e falha em silêncio se algo
+   estiver errado), `main.c` (inicia a BGM após o `romfsInit`,
+   pausa fora da tela principal e no teclado, encerra ao sair).
+   Commit: `Terraria Editor 3DS: BGM em loop na tela principal`
+
+Atenção à ordem: se `source/` subir antes de `romfs/bgm.wav`,
+`banner.wav`, RSF e workflow, o build intermediário falha (a
+validação exige os sons) — é esperado; o que importa é o HEAD do
+passo 7 ficar verde. Se o passo 5 (`romfs/bgm.wav`) não entrar, o
+build final falha na validação em vez de sair sem música.
+
+Verificação: igual à seção "Verificação depois do último commit"
+abaixo, com o HEAD sendo o commit do passo 7 (`source/`). No teste
+no 3DS real: BGM tocando em loop na grade, pausando na confirmação/
+diagnóstico/busca e retomando ao voltar; som do banner só com o
+`.cia` instalado, ao destacar o ícone no HOME Menu.
+
 ## Atualização — ícones reconhecíveis, botões de categoria e lupa (2026-12-11, após teste real)
 
 O repositório já existe e o workflow já está nele, então **cada
@@ -41,7 +127,9 @@ novo não é sobrescrito por cache antigo. Atenção: se o passo 2
 - `romfs/sprites/*.png` e `romfs/sprites/manifesto.csv` soltos — os
   420 PNGs vão somente dentro de `tools/sprites.zip` e o workflow os
   extrai para `romfs/sprites/`, exigindo exatamente 420;
-- banner/ícone/RSF/Makefile/workflow (nada disso mudou neste ajuste);
+- banner/ícone/RSF/Makefile/workflow (nada disso mudou **naquele**
+  ajuste de ícones; no ajuste de som de 2026-12-12 eles sobem —
+  ver a seção do som no topo deste roteiro);
 - `source/sprite.c`, `source/save.c`, `source/save.h`,
   `source/itens_gerados.h` (inalterados neste ajuste);
 - qualquer save, dump de extdata ou binário do TerraInveditThreedee.
@@ -49,11 +137,11 @@ novo não é sobrescrito por cache antigo. Atenção: se o passo 2
 ## Verificação depois do último commit
 
 1. Confirmar na página do repositório que o commit HEAD é o do
-   passo 5 (`source/`) e anotar o SHA curto exibido.
+   último passo (`source/`) e anotar o SHA curto exibido.
 2. Abrir somente para leitura:
    `https://api.github.com/repos/DarknessMetal7/Terraria-Editor-3DS/actions/runs?per_page=3`
 3. Conferir se o run mais recente pertence a este repositório e se
-   `head_sha` começa com o SHA do commit do passo 5. Reportar `id`,
+   `head_sha` começa com o SHA do commit do último passo. Reportar `id`,
    `head_sha` (7 caracteres), `status` e `conclusion`.
 4. Se `status` ainda for `queued`/`in_progress`, aguardar e repetir a
    leitura da API; não confiar apenas em relato visual da página.

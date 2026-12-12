@@ -3,14 +3,17 @@
  *
  * Visual (Opcao A da familia, tema preto+roxo): grade de toque na
  * tela de baixo (6 colunas x 4 linhas = 24 itens por pagina, icones
- * 36x36) e o item selecionado GRANDE na tela de cima (icone 96x96
- * num painel 132x132, nome, categoria, quantidade e barra).
+ * 32x32), com fileira de botoes de categoria tocaveis (2 fileiras
+ * de 4) e botao de lupa "Buscar" que abre o teclado do sistema
+ * (swkbd), e o item selecionado GRANDE na tela de cima (icone
+ * 96x96 num painel 132x132, nome, categoria, quantidade e barra).
  * Fundo SOLIDO preto+roxo de proposito: os fundos top/bottom do
  * atlas nao sao desenhados nesta versao, para o tema dominar e as
  * telas ficarem exatamente como o desenho aprovado.
  *
  * O que esta versao FAZ: lista de itens do Terraria 3DS em pt-BR,
- * categorias, busca por nome (pt-BR e ingles), quantidade por item
+ * categorias em botoes tocaveis, busca por nome (pt-BR e ingles)
+ * pelo teclado do sistema do 3DS (swkbd), quantidade por item
  * lembrada (-/+ , -10/+10, maximo do slot), tela de confirmacao,
  * tela de diagnostico e icones originais embutidos (romfs).
  * Os icones da pagina atual ficam num cache de 24 texturas,
@@ -41,13 +44,13 @@
  *   Lista:      D-pad/Circle Pad move na grade (esq/dir +-1,
  *               cima/baixo +-6, segurar repete, para nas pontas
  *               sem circular) - L/R categoria - A abrir item
- *               Y buscar - SELECT diagnostico
- *               toque numa celula seleciona, toque de novo abre;
- *               toque no terco esquerdo/direito do cabecalho de
- *               baixo troca de categoria
- *   Busca:      toque nas letras ou D-pad + A; X apaga,
- *               B cancela (restaura a consulta anterior),
- *               OK aplica e volta a lista
+ *               Y ou toque na lupa "Buscar": teclado do sistema
+ *               (swkbd) - SELECT diagnostico
+ *               toque num botao de categoria filtra na hora;
+ *               toque numa celula seleciona, toque de novo abre
+ *   Busca:      teclado do sistema (swkbd), ja com a busca atual
+ *               escrita; "Buscar" aplica (vazio limpa a busca),
+ *               "Cancelar" mantem a busca anterior e volta
  *   Confirmar:  Esq/Dir -1/+1 - Baixo/Cima -10/+10 - Y maximo
  *               X voltar p/ 1 - A confirmar - B voltar
  *               toque nos botoes da tela de baixo tambem funciona
@@ -91,33 +94,52 @@ Result romfsExit(void);
 #define COL_CELULA     C2D_Color32(0x17, 0x0D, 0x2B, 0xFF) /* #170D2B */
 #define COL_CELULA_SEL C2D_Color32(0x3B, 0x1D, 0x6E, 0xFF) /* #3B1D6E */
 
-/* grade da tela de baixo: 6 x 4 = 24 itens por pagina */
+/* Tela de baixo (320x240), de cima p/ baixo:
+ *   y2..44    botoes de categoria: 2 fileiras de 4, 76x20 cada
+ *   y46..66   linha de informacao (contagem/pagina/busca ativa)
+ *             + botao lupa "Buscar" a direita (84x20)
+ *   y68..218  grade 6 x 4 = 24 itens por pagina, celula 50x36,
+ *             icone 32x32 centrado
+ *   y220..240 rodape com o nome do item selecionado */
 #define GRADE_COLS 6
 #define GRADE_LINHAS 4
 #define POR_PAGINA (GRADE_COLS * GRADE_LINHAS)
 #define CELULA_X(col) (4.0f + (col) * 52.0f)
-#define CELULA_Y(lin) (30.0f + (lin) * 44.0f)
+#define CELULA_Y(lin) (68.0f + (lin) * 38.0f)
 #define CELULA_W 50.0f
-#define CELULA_H 42.0f
+#define CELULA_H 36.0f
+#define CAT_BTN_X(col) (4.0f + (col) * 79.0f)
+#define CAT_BTN_Y(lin) (2.0f + (lin) * 22.0f)
+#define CAT_BTN_W 76.0f
+#define CAT_BTN_H 20.0f
+#define LUPA_X 232.0f
+#define LUPA_Y 46.0f
+#define LUPA_W 84.0f
+#define LUPA_H 20.0f
 
 #define BUSCA_MAX 20 /* caracteres da consulta */
 
-/* chave = categoria em itens_gerados.h; rotulo = texto na tela */
+/* chave = categoria em itens_gerados.h; rotulo = texto do botao.
+ * Ordem dos botoes (2 fileiras de 4): Todos, Armas, Vestimentas,
+ * Magias e Pocoes / Ferramentas, Blocos, Materiais, Diversos.
+ * "Equipamentos" aparece como Vestimentas e "Pocoes" como Magias
+ * e Pocoes. Os cajados/varinhas continuam em Armas: a base nao
+ * tem subtipo p/ separa-los de forma limpa (so o nome indicaria,
+ * e de forma incompleta), entao o mapeamento fica simples. */
 static const struct { const char *chave; const char *rotulo; } CATEGORIAS[] = {
-    {NULL,           "Todas"},
-    {"Ferramentas",  "Ferramentas"},
+    {NULL,           "Todos"},
     {"Armas",        "Armas"},
+    {"Equipamentos", "Vestimentas"},
+    {"Pocoes",       "Magias e Pocoes"},
+    {"Ferramentas",  "Ferramentas"},
     {"Blocos",       "Blocos"},
-    {"Pocoes",       "Pocoes"},
     {"Material",     "Materiais"},
-    {"Equipamentos", "Equipamentos"},
     {"Diversos",     "Diversos"},
 };
 #define NUM_CATEGORIAS ((int)(sizeof(CATEGORIAS) / sizeof(CATEGORIAS[0])))
 
 typedef enum {
-    TELA_LISTA, TELA_BUSCA, TELA_CONFIRMAR,
-    TELA_DIAGNOSTICO, TELA_RESULTADO
+    TELA_LISTA, TELA_CONFIRMAR, TELA_DIAGNOSTICO, TELA_RESULTADO
 } Tela;
 
 static C2D_TextBuf textBuf = NULL;
@@ -132,12 +154,9 @@ static int qtdPorItem[NUM_ITENS_GERADOS];   /* quantidade lembrada por item */
 static char resultadoTitulo[64];
 static char resultadoTexto[256];
 
-/* busca: consulta ativa (vale p/ lista), a que esta sendo digitada
- * e a anterior (p/ o B cancelar restaurando) */
+/* busca: consulta ativa (vale p/ lista). Quem digita e o teclado
+ * do sistema (swkbd); cancelar nao mexe nesta consulta. */
 static char busca[BUSCA_MAX + 1] = "";
-static char buscaEdit[BUSCA_MAX + 1] = "";
-static char buscaAnterior[BUSCA_MAX + 1] = "";
-static int buscaCursor = 0;         /* 0..35 letras/numeros, 36..39 acoes */
 
 /* cache de icones da pagina atual (24 texturas no maximo) */
 static SpriteItem cacheIcones[POR_PAGINA];
@@ -249,14 +268,6 @@ static void rebuildFiltro(void) {
     filtroVersao++;
 }
 
-/* quantos itens a consulta em digitacao encontraria (tela de busca) */
-static int contarBusca(const char *consulta) {
-    int n = 0;
-    for (int i = 0; i < (int)NUM_ITENS_GERADOS; i++)
-        if (itemPassaFiltro(i, consulta)) n++;
-    return n;
-}
-
 static const char *rotuloCategoriaItem(const ItemTerrariaGerado *it) {
     for (int i = 1; i < NUM_CATEGORIAS; i++)
         if (strcmp(it->categoria, CATEGORIAS[i].chave) == 0)
@@ -288,10 +299,17 @@ static void definirQtd(int q) {
     qtdPorItem[filtro[sel]] = q;
 }
 
-static void trocarCategoria(int delta) {
-    cat = (cat + delta + NUM_CATEGORIAS) % NUM_CATEGORIAS;
+/* troca p/ a categoria dada (botao tocado ou L/R); tocar no botao
+ * ja ativo nao faz nada, p/ nao perder selecao nem pagina */
+static void selecionarCategoria(int nova) {
+    if (nova == cat) return;
+    cat = nova;
     sel = 0;
-    rebuildFiltro();
+    rebuildFiltro(); /* filtroVersao sobe: cache de icones recarrega */
+}
+
+static void trocarCategoria(int delta) {
+    selecionarCategoria((cat + delta + NUM_CATEGORIAS) % NUM_CATEGORIAS);
 }
 
 /* move na grade sem circular: para nas pontas (clamp) */
@@ -413,97 +431,78 @@ static void confirmar(void) {
     tela = TELA_RESULTADO;
 }
 
-/* ---------- busca ---------- */
+/* ---------- busca (teclado do sistema, swkbd) ---------- */
 
-static const char TECLAS_BUSCA[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-#define NUM_TECLAS_BUSCA 36
-enum { ACAO_ESPACO, ACAO_APAGAR, ACAO_LIMPAR, ACAO_OK };
-static const char *ACOES_BUSCA[] = {"ESPACO", "APAGAR", "LIMPAR", "OK"};
-#define NUM_ACOES_BUSCA 4
-#define BUSCA_COLS 9
-
-/* geometria do teclado (tela de baixo da busca) */
-static void teclaBuscaRect(int indice, float *x, float *y,
-                           float *w, float *h) {
-    if (indice < NUM_TECLAS_BUSCA) {
-        *x = 4.0f + (indice % BUSCA_COLS) * 35.0f;
-        *y = 6.0f + (indice / BUSCA_COLS) * 38.0f;
-        *w = 33.0f;
-        *h = 34.0f;
-    } else {
-        *x = 4.0f + (indice - NUM_TECLAS_BUSCA) * 79.0f;
-        *y = 162.0f;
-        *w = 75.0f;
-        *h = 44.0f;
+/* O swkbd devolve UTF-8 e os nomes da base sao ASCII sem acento:
+ * tira os acentos mais comuns do portugues ("pocao" com acento
+ * vira "pocao"), descarta o resto nao-ASCII, junta espacos
+ * repetidos e corta as pontas. */
+static void normalizarBusca(const char *origem, char *destino,
+                            size_t tam) {
+    size_t n = 0;
+    const unsigned char *p = (const unsigned char *)origem;
+    while (*p != '\0' && n + 1 < tam) {
+        char c = '\0';
+        if (*p < 0x80) {
+            if (*p >= 0x20 && *p < 0x7F) c = (char)*p;
+            p++;
+        } else if (p[0] == 0xC3 && p[1] != '\0') {
+            unsigned char b = p[1]; /* letras latinas com acento */
+            if ((b >= 0x80 && b <= 0x85)) c = 'A';
+            else if (b >= 0xA0 && b <= 0xA5) c = 'a';
+            else if (b >= 0x88 && b <= 0x8B) c = 'E';
+            else if (b >= 0xA8 && b <= 0xAB) c = 'e';
+            else if (b >= 0x8C && b <= 0x8F) c = 'I';
+            else if (b >= 0xAC && b <= 0xAF) c = 'i';
+            else if (b >= 0x92 && b <= 0x96) c = 'O';
+            else if (b >= 0xB2 && b <= 0xB6) c = 'o';
+            else if (b >= 0x99 && b <= 0x9C) c = 'U';
+            else if (b >= 0xB9 && b <= 0xBC) c = 'u';
+            else if (b == 0x87) c = 'C';
+            else if (b == 0xA7) c = 'c';
+            else if (b == 0x91) c = 'N';
+            else if (b == 0xB1) c = 'n';
+            else if (b == 0x9D) c = 'Y';
+            else if (b == 0xBD || b == 0xBF) c = 'y';
+            p += 2;
+        } else {
+            p++; /* outro caractere UTF-8: ignora */
+        }
+        if (c == '\0') continue;
+        if (c == ' ' && (n == 0 || destino[n - 1] == ' ')) continue;
+        destino[n++] = c;
     }
+    while (n > 0 && destino[n - 1] == ' ') n--;
+    destino[n] = '\0';
 }
 
+/* Lupa (toque ou Y): abre o teclado do sistema do 3DS, ja com a
+ * busca atual escrita. E bloqueante e usa as duas telas, por isso
+ * e chamado fora do frame (na leitura de entrada). Confirmar
+ * ("Buscar") aplica o filtro - texto vazio limpa a busca.
+ * Cancelar ("Cancelar", SWKBD_BUTTON_LEFT) ou retorno especial
+ * (SWKBD_BUTTON_NONE) mantem busca, categoria, selecao e pagina
+ * exatamente como estavam; confirmar sem mudar o texto tambem. */
 static void abrirBusca(void) {
-    snprintf(buscaAnterior, sizeof(buscaAnterior), "%s", busca);
-    snprintf(buscaEdit, sizeof(buscaEdit), "%s", busca);
-    buscaCursor = 0;
-    tela = TELA_BUSCA;
-}
+    SwkbdState swkbd;
+    char digitado[64]; /* 20 caracteres, mesmo todos com acento */
+    char nova[BUSCA_MAX + 1];
+    SwkbdButton botao;
 
-static void aplicarBusca(void) {
-    snprintf(busca, sizeof(busca), "%s", buscaEdit);
+    swkbdInit(&swkbd, SWKBD_TYPE_NORMAL, 2, BUSCA_MAX);
+    swkbdSetHintText(&swkbd, "Buscar item: nome em portugues ou ingles");
+    swkbdSetInitialText(&swkbd, busca);
+    swkbdSetButton(&swkbd, SWKBD_BUTTON_LEFT, "Cancelar", false);
+    swkbdSetButton(&swkbd, SWKBD_BUTTON_RIGHT, "Buscar", true);
+    digitado[0] = '\0';
+    botao = swkbdInputText(&swkbd, digitado, sizeof(digitado));
+    if (botao != SWKBD_BUTTON_RIGHT) return; /* cancelou: nada muda */
+
+    normalizarBusca(digitado, nova, sizeof(nova));
+    if (strcmp(nova, busca) == 0) return; /* igual: mantem selecao */
+    snprintf(busca, sizeof(busca), "%s", nova);
     sel = 0;
-    rebuildFiltro();
-    tela = TELA_LISTA;
-}
-
-static void cancelarBusca(void) {
-    /* restaura a consulta anterior; a ativa nunca mudou */
-    snprintf(buscaEdit, sizeof(buscaEdit), "%s", buscaAnterior);
-    tela = TELA_LISTA;
-}
-
-static void buscaApagar(void) {
-    size_t n = strlen(buscaEdit);
-    if (n > 0) buscaEdit[n - 1] = '\0';
-}
-
-static void buscaAcrescentar(char c) {
-    size_t n = strlen(buscaEdit);
-    if (n >= BUSCA_MAX) return;
-    if (c == ' ' && (n == 0 || buscaEdit[n - 1] == ' ')) return;
-    buscaEdit[n] = c;
-    buscaEdit[n + 1] = '\0';
-}
-
-static void ativarTeclaBusca(int indice) {
-    if (indice < NUM_TECLAS_BUSCA) {
-        buscaAcrescentar(TECLAS_BUSCA[indice]);
-    } else if (indice - NUM_TECLAS_BUSCA == ACAO_ESPACO) {
-        buscaAcrescentar(' ');
-    } else if (indice - NUM_TECLAS_BUSCA == ACAO_APAGAR) {
-        buscaApagar();
-    } else if (indice - NUM_TECLAS_BUSCA == ACAO_LIMPAR) {
-        buscaEdit[0] = '\0';
-    } else {
-        aplicarBusca();
-    }
-}
-
-/* cursor do teclado: linhas de 9 teclas + linha de 4 acoes */
-static void moverCursorBusca(int dx, int dy) {
-    int lin, col, cols;
-    if (buscaCursor < NUM_TECLAS_BUSCA) {
-        lin = buscaCursor / BUSCA_COLS;
-        col = buscaCursor % BUSCA_COLS;
-    } else {
-        lin = 4;
-        col = buscaCursor - NUM_TECLAS_BUSCA;
-    }
-    lin += dy;
-    if (lin < 0) lin = 0;
-    if (lin > 4) lin = 4;
-    cols = (lin < 4) ? BUSCA_COLS : NUM_ACOES_BUSCA;
-    col += dx;
-    if (col < 0) col = 0;
-    if (col >= cols) col = cols - 1;
-    buscaCursor = (lin < 4) ? lin * BUSCA_COLS + col
-                            : NUM_TECLAS_BUSCA + col;
+    rebuildFiltro(); /* filtroVersao sobe: cache de icones recarrega */
 }
 
 /* ---------- telas de cima (400x240) ---------- */
@@ -554,7 +553,7 @@ static void desenharPainelItemTopo(int confirmando) {
                        COL_BRANCO, 0.5f);
         drawTextEscala(162, 86, "Tente outra busca ou categoria.",
                        COL_CINZA, 0.45f);
-        drawTextEscala(162, 156, "Y: buscar   L/R: categoria",
+        drawTextEscala(162, 156, "Y/lupa: buscar   botoes: categoria",
                        COL_CINZA, 0.42f);
         desenharRodapeTopo();
         return;
@@ -602,39 +601,13 @@ static void desenharPainelItemTopo(int confirmando) {
                        COL_VERMELHO, 0.42f);
         drawTextDireita(386, 226, "por DarknessMetal7", COL_CINZA, 0.4f);
     } else {
-        drawTextEscala(162, 156, "A: abrir item   Y: buscar",
+        drawTextEscala(162, 156, "A: abrir item   Y/lupa: buscar",
                        COL_CINZA, 0.42f);
-        drawTextEscala(162, 176, "L/R: categoria   SELECT: diagnostico",
+        drawTextEscala(162, 176, "Categoria: botoes ou L/R",
                        COL_CINZA, 0.42f);
+        drawTextEscala(162, 192, "SELECT: diagnostico", COL_CINZA, 0.42f);
         desenharRodapeTopo();
     }
-}
-
-static void desenharTopoBusca(void) {
-    char linha[160];
-    desenharCabecalhoTopo("Buscar item");
-
-    /* consulta em digitacao */
-    C2D_DrawRectSolid(14, 52, 0, 372, 56, COL_PANEL);
-    desenharMoldura(14, 52, 372, 56, 2, COL_ROXO);
-    if (buscaEdit[0] == '\0') {
-        drawTextEscala(28, 66, "Digite para buscar...", COL_CINZA, 0.6f);
-    } else {
-        snprintf(linha, sizeof(linha), "%s_", buscaEdit);
-        drawTextEscala(28, 66, linha, COL_BRANCO, 0.7f);
-    }
-
-    {
-        int encontrados = contarBusca(buscaEdit);
-        snprintf(linha, sizeof(linha), "%d %s encontrados", encontrados,
-                 encontrados == 1 ? "item" : "itens");
-    }
-    drawTextEscala(14, 124, linha, COL_CIANO, 0.55f);
-    drawTextEscala(14, 156, "Toque nas letras ou use D-pad + A",
-                   COL_CINZA, 0.45f);
-    drawTextEscala(14, 176, "X: apagar   B: cancelar   OK: aplicar",
-                   COL_CINZA, 0.45f);
-    desenharRodapeTopo();
 }
 
 static void desenharTopoDiagnostico(void) {
@@ -674,33 +647,81 @@ static void desenharTopoResultado(void) {
 
 /* ---------- telas de baixo (320x240) ---------- */
 
+/* rotulo de botao centrado, medido com a fonte de verdade:
+ * encolhe so o necessario p/ caber (ex.: "Magias e Pocoes") */
+static void desenharRotuloBotao(float x, float y, float w,
+                                const char *rotulo, u32 cor) {
+    C2D_Text t;
+    float largura = 0, altura = 0, escala = 0.46f;
+    if (textBuf == NULL) return;
+    C2D_TextBufClear(textBuf);
+    C2D_TextParse(&t, textBuf, rotulo);
+    C2D_TextOptimize(&t);
+    C2D_TextGetDimensions(&t, escala, escala, &largura, &altura);
+    if (largura > w - 6.0f && largura > 0) {
+        escala *= (w - 6.0f) / largura;
+        largura = w - 6.0f;
+    }
+    C2D_DrawText(&t, C2D_WithColor, x + (w - largura) / 2.0f,
+                 y + 4.0f + (0.46f - escala) * 15.0f, 0.5f,
+                 escala, escala, cor);
+}
+
+/* lupa desenhada por codigo: circulo + cabo diagonal */
+static void desenharLupa(float cx, float cy, u32 cor, u32 fundo) {
+    C2D_DrawCircleSolid(cx, cy, 0.5f, 6.0f, cor);
+    C2D_DrawCircleSolid(cx, cy, 0.5f, 3.5f, fundo);
+    C2D_DrawLine(cx + 4.0f, cy + 4.0f, cor, cx + 8.0f, cy + 8.0f,
+                 cor, 2.5f, 0.5f);
+}
+
 static void desenharBaixoLista(void) {
     char linha[160];
     int pagina = (numFiltro == 0) ? 0 : sel / POR_PAGINA;
     int totalPaginas = (numFiltro + POR_PAGINA - 1) / POR_PAGINA;
     const ItemTerrariaGerado *it = itemSel();
 
-    /* cabecalho y0..26: categoria (+ busca ativa) e contagem */
-    C2D_DrawRectSolid(0, 0, 0, 320, 26, COL_PANEL);
-    C2D_DrawRectSolid(0, 24, 0, 320, 2, COL_ROXO);
-    if (busca[0] != '\0')
-        snprintf(linha, sizeof(linha), "< %s > \"%s\"",
-                 CATEGORIAS[cat].rotulo, busca);
-    else
-        snprintf(linha, sizeof(linha), "< %s >", CATEGORIAS[cat].rotulo);
-    if (strlen(linha) > 22) { /* nao invadir a contagem da direita */
-        linha[19] = '.';
-        linha[20] = '.';
-        linha[21] = '.';
-        linha[22] = '\0';
+    /* botoes de categoria: 2 fileiras de 4, tocaveis; o ativo
+     * fica roxo vivo com moldura ciano (L/R sincroniza o mesmo
+     * destaque, pois os dois mexem em "cat") */
+    for (int i = 0; i < NUM_CATEGORIAS; i++) {
+        float x = CAT_BTN_X(i % 4);
+        float y = CAT_BTN_Y(i / 4);
+        int ativo = (i == cat);
+        C2D_DrawRectSolid(x, y, 0, CAT_BTN_W, CAT_BTN_H,
+                          ativo ? COL_ROXO : COL_BOTAO);
+        desenharMoldura(x, y, CAT_BTN_W, CAT_BTN_H,
+                        ativo ? 2 : 1, ativo ? COL_CIANO : COL_ROXO);
+        desenharRotuloBotao(x, y, CAT_BTN_W, CATEGORIAS[i].rotulo,
+                            ativo ? COL_BRANCO : COL_CINZA);
     }
-    drawText(8, 5, linha, COL_AMARELO);
-    snprintf(linha, sizeof(linha), "%d %s  pag %d/%d", numFiltro,
-             numFiltro == 1 ? "item" : "itens",
-             numFiltro == 0 ? 0 : pagina + 1, totalPaginas);
-    drawTextDireita(312, 6, linha, COL_CINZA, 0.45f);
 
-    /* grade 6x4: fundo + icone 36x36 centrado */
+    /* linha de informacao + botao lupa "Buscar" (teclado swkbd) */
+    C2D_DrawRectSolid(0, 46, 0, 320, 20, COL_PANEL);
+    C2D_DrawRectSolid(0, 64, 0, 320, 2, COL_ROXO);
+    if (busca[0] != '\0')
+        snprintf(linha, sizeof(linha), "\"%s\"  %d %s  pag %d/%d",
+                 busca, numFiltro, numFiltro == 1 ? "item" : "itens",
+                 numFiltro == 0 ? 0 : pagina + 1, totalPaginas);
+    else
+        snprintf(linha, sizeof(linha), "%d %s  pag %d/%d", numFiltro,
+                 numFiltro == 1 ? "item" : "itens",
+                 numFiltro == 0 ? 0 : pagina + 1, totalPaginas);
+    if (strlen(linha) > 30) { /* nao invadir o botao da lupa */
+        linha[27] = '.';
+        linha[28] = '.';
+        linha[29] = '.';
+        linha[30] = '\0';
+    }
+    drawTextEscala(8, 50, linha, COL_CINZA, 0.45f);
+    C2D_DrawRectSolid(LUPA_X, LUPA_Y, 0, LUPA_W, LUPA_H,
+                      busca[0] != '\0' ? COL_CELULA_SEL : COL_BOTAO);
+    desenharMoldura(LUPA_X, LUPA_Y, LUPA_W, LUPA_H, 2, COL_CIANO);
+    desenharLupa(LUPA_X + 14, LUPA_Y + 9, COL_CIANO,
+                 busca[0] != '\0' ? COL_CELULA_SEL : COL_BOTAO);
+    drawTextEscala(LUPA_X + 28, LUPA_Y + 4, "Buscar", COL_BRANCO, 0.46f);
+
+    /* grade 6x4: fundo + icone 32x32 centrado */
     for (int slot = 0; slot < POR_PAGINA; slot++) {
         int idx = pagina * POR_PAGINA + slot;
         float x = CELULA_X(slot % GRADE_COLS);
@@ -710,7 +731,7 @@ static void desenharBaixoLista(void) {
                           idx == sel ? COL_CELULA_SEL : COL_CELULA);
         desenharIcone(&cacheIcones[slot],
                       &ITENS_GERADOS[filtro[idx]],
-                      x + 7, y + 3, 36);
+                      x + 9, y + 2, 32);
     }
     /* contornos por cima: vermelho p/ item que nao existe no 3DS,
      * ciano+amarelo p/ selecionado (vermelho por fora se os dois) */
@@ -733,52 +754,17 @@ static void desenharBaixoLista(void) {
         }
     }
 
-    /* rodape y208..240: nome do selecionado + ajuda */
-    C2D_DrawRectSolid(0, 208, 0, 320, 32, COL_PANEL);
-    C2D_DrawRectSolid(0, 208, 0, 320, 2, COL_ROXO);
+    /* rodape y220..240: nome do selecionado + ajuda curta */
+    C2D_DrawRectSolid(0, 220, 0, 320, 20, COL_PANEL);
+    C2D_DrawRectSolid(0, 220, 0, 320, 2, COL_ROXO);
     if (it != NULL) {
-        drawText(8, 210, it->nome, COL_BRANCO);
-        drawTextEscala(8, 225, "Toque seleciona, toque de novo abre",
-                       COL_CINZA, 0.42f);
+        drawTextEscala(8, 223, it->nome, COL_BRANCO, 0.46f);
+        if (strlen(it->nome) <= 24)
+            drawTextDireita(312, 225, "toque 2x abre", COL_CINZA, 0.4f);
     } else {
-        drawText(8, 210, "Nenhum item encontrado", COL_BRANCO);
-        drawTextEscala(8, 225, "Y: buscar   L/R: categoria",
-                       COL_CINZA, 0.42f);
+        drawTextEscala(8, 223, "Nenhum item encontrado", COL_BRANCO, 0.46f);
+        drawTextDireita(312, 225, "lupa/Y: buscar", COL_CINZA, 0.4f);
     }
-}
-
-static void desenharBaixoBusca(void) {
-    for (int i = 0; i < NUM_TECLAS_BUSCA + NUM_ACOES_BUSCA; i++) {
-        float x, y, w, h;
-        u32 fundo = COL_BOTAO, texto = COL_BRANCO;
-        char rotulo[8];
-        teclaBuscaRect(i, &x, &y, &w, &h);
-        if (i < NUM_TECLAS_BUSCA) {
-            rotulo[0] = TECLAS_BUSCA[i];
-            rotulo[1] = '\0';
-        } else {
-            snprintf(rotulo, sizeof(rotulo), "%s",
-                     ACOES_BUSCA[i - NUM_TECLAS_BUSCA]);
-            if (i - NUM_TECLAS_BUSCA == ACAO_OK) {
-                fundo = COL_VERDE;
-                texto = COL_BG;
-            } else if (i - NUM_TECLAS_BUSCA != ACAO_ESPACO) {
-                fundo = COL_PANEL2;
-            }
-        }
-        if (i == buscaCursor) fundo = COL_CELULA_SEL;
-        C2D_DrawRectSolid(x, y, 0, w, h, fundo);
-        desenharMoldura(x, y, w, h, 1, COL_ROXO);
-        if (i == buscaCursor) {
-            desenharMoldura(x, y, w, h, 2, COL_CIANO);
-            desenharMoldura(x + 2, y + 2, w - 4, h - 4, 1, COL_AMARELO);
-        }
-        drawTextCentrado(x, w, y + (i < NUM_TECLAS_BUSCA ? 8 : 13),
-                         rotulo, texto,
-                         i < NUM_TECLAS_BUSCA ? 0.55f : 0.5f);
-    }
-    drawTextEscala(8, 216, "X: apagar   B: cancelar   START: sair",
-                   COL_CINZA, 0.42f);
 }
 
 static void desenharBaixoConfirmar(void) {
@@ -860,44 +846,27 @@ int main(int argc, char *argv[]) {
                 tela = TELA_DIAGNOSTICO;
             }
             if (kDown & KEY_TOUCH) {
-                if (tp.py < 26) { /* cabecalho: tercos trocam categoria */
-                    if (tp.px < 107) trocarCategoria(-1);
-                    else if (tp.px >= 213) trocarCategoria(1);
-                } else if (tp.px >= 4 && tp.py >= 30) {
+                if (tocouEm(tp, LUPA_X, LUPA_Y, LUPA_W, LUPA_H)) {
+                    abrirBusca(); /* mesma lupa do Y: teclado swkbd */
+                } else if (tp.py < 46) { /* botoes de categoria */
+                    for (int i = 0; i < NUM_CATEGORIAS; i++)
+                        if (tocouEm(tp, CAT_BTN_X(i % 4),
+                                    CAT_BTN_Y(i / 4),
+                                    CAT_BTN_W, CAT_BTN_H)) {
+                            selecionarCategoria(i);
+                            break;
+                        }
+                } else if (tp.px >= 4 && tp.py >= 68) {
                     int col = (tp.px - 4) / 52;
-                    int lin = (tp.py - 30) / 44;
+                    int lin = (tp.py - 68) / 38;
                     if (col < GRADE_COLS && lin < GRADE_LINHAS &&
-                        (tp.px - 4) % 52 < 50 && (tp.py - 30) % 44 < 42) {
+                        (tp.px - 4) % 52 < 50 && (tp.py - 68) % 38 < 36) {
                         int idx = (sel / POR_PAGINA) * POR_PAGINA +
                                   lin * GRADE_COLS + col;
                         if (idx < numFiltro) {
                             if (idx == sel) tela = TELA_CONFIRMAR;
                             else sel = idx;
                         }
-                    }
-                }
-            }
-        } else if (tela == TELA_BUSCA) {
-            if (acionou(kDown, kHeld, KEY_DLEFT | KEY_CPAD_LEFT))
-                moverCursorBusca(-1, 0);
-            if (acionou(kDown, kHeld, KEY_DRIGHT | KEY_CPAD_RIGHT))
-                moverCursorBusca(1, 0);
-            if (acionou(kDown, kHeld, KEY_DUP | KEY_CPAD_UP))
-                moverCursorBusca(0, -1);
-            if (acionou(kDown, kHeld, KEY_DDOWN | KEY_CPAD_DOWN))
-                moverCursorBusca(0, 1);
-            if (kDown & KEY_A) ativarTeclaBusca(buscaCursor);
-            if (kDown & KEY_X) buscaApagar();
-            if (kDown & KEY_B) cancelarBusca();
-            if (kDown & KEY_TOUCH) {
-                for (int i = 0;
-                     i < NUM_TECLAS_BUSCA + NUM_ACOES_BUSCA; i++) {
-                    float x, y, w, h;
-                    teclaBuscaRect(i, &x, &y, &w, &h);
-                    if (tocouEm(tp, x, y, w, h)) {
-                        buscaCursor = i;
-                        ativarTeclaBusca(i);
-                        break;
                     }
                 }
             }
@@ -947,13 +916,11 @@ int main(int argc, char *argv[]) {
         desenharFundo(top);
         if (tela == TELA_LISTA) desenharPainelItemTopo(0);
         else if (tela == TELA_CONFIRMAR) desenharPainelItemTopo(1);
-        else if (tela == TELA_BUSCA) desenharTopoBusca();
         else if (tela == TELA_DIAGNOSTICO) desenharTopoDiagnostico();
         else desenharTopoResultado();
 
         desenharFundo(bot);
         if (tela == TELA_LISTA) desenharBaixoLista();
-        else if (tela == TELA_BUSCA) desenharBaixoBusca();
         else if (tela == TELA_CONFIRMAR) desenharBaixoConfirmar();
         else desenharBaixoVoltar();
         C3D_FrameEnd(0);

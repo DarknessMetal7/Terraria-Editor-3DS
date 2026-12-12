@@ -20,7 +20,13 @@ python3 -c "
 s=open('source/itens_gerados.h').read()
 n=s.count(chr(34)+chr(114)+'omfs:/sprites/')
 print('itens na base gerada:', n)
-assert n >= 60, 'base curta demais'
+assert n == 420, 'base tem que ter exatamente 420 itens'
+# campos ..., maxStack, injetavel, vitrine, sprite:
+# escrita bloqueada => injetavel=0 em todos; vitrine=1 so nos 2
+# itens que nao existem no 3DS (Zenith, Snowfall Block)
+assert s.count(', 0, 1, '+chr(34)+'romfs:/sprites/') == 2, 'vitrine tem que ser exatamente 2'
+assert s.count(', 0, 0, '+chr(34)+'romfs:/sprites/') == 418, 'injetavel tem que ser 0 em todos'
+print('  ok 418 do 3DS + 2 de contorno vermelho, nenhum injetavel')
 "
 
 echo "== trava de seguranca: camada de save sem escrita =="
@@ -39,6 +45,18 @@ rsf=open('TerrariaEditor3DSReal.rsf').read()
 assert 'UniqueId: 0xFF404' in rsf, 'UniqueId mudou!'
 assert 'SystemMode: 64MB' in rsf, 'SystemMode tem que ser 64MB (todos os modelos)'
 assert 'RootPath: romfs' in rsf, 'RomFs.RootPath sumiu'
+assert 'dsp::DSP' in rsf, 'dsp::DSP sumiu do RSF (BGM NDSP no .cia)'
+import wave
+for path, maximo in [('banner.wav', 3.0), ('romfs/bgm.wav', None)]:
+    w = wave.open(path)
+    assert w.getnchannels() == 1, path + ': tem que ser mono'
+    assert w.getframerate() == 22050, path + ': tem que ser 22050 Hz'
+    assert w.getsampwidth() == 2, path + ': tem que ser 16 bits'
+    dur = w.getnframes() / w.getframerate()
+    assert dur > 0.5, path + ': curto demais'
+    if maximo is not None:
+        assert dur <= maximo, '%s: %.2fs passa do limite do banner' % (path, dur)
+    print('  ok', path, '22050 Hz mono 16 bits %.2fs' % dur)
 for path, esperado in [('banner.png',(256,128)), ('icon.png',(48,48)),
                        ('gfx/top.png',(400,240)), ('gfx/bottom.png',(320,240))]:
     d=open(path,'rb').read(24)
@@ -46,7 +64,7 @@ for path, esperado in [('banner.png',(256,128)), ('icon.png',(48,48)),
     w,h=struct.unpack('>II', d[16:24])
     assert (w,h)==esperado, '%s: %sx%s, esperado %s' % (path,w,h,esperado)
     print('  ok', path, str(w)+'x'+str(h))
-print('  ok RSF: UniqueId 0xFF404, 64MB, RomFs romfs')
+print('  ok RSF: UniqueId 0xFF404, 64MB, RomFs romfs, dsp::DSP')
 "
 
 echo "== Makefile: travas conhecidas =="

@@ -9,14 +9,18 @@ até o máximo que o jogo permite num slot.
 > **Estado honesto (v0.3): visual novo em grade, escrita BLOQUEADA.**
 > A v0.3 refez a interface no modelo da grade de Pokémon do PKSM:
 > grade de toque com os ícones dos itens na tela de baixo e o item
-> selecionado grande na tela de cima, tema preto+roxo. Dá para
+> selecionado grande na tela de cima, tema preto+roxo. Após o
+> primeiro teste em 3DS real, os ícones foram redesenhados para
+> serem reconhecíveis pelo desenho (silhueta e cores fiéis a cada
+> item, desenho nosso — não são sprites oficiais), a tela de baixo
+> ganhou **botões de categoria tocáveis** e um **botão lupa** que
+> abre o teclado do sistema do 3DS para buscar pelo nome. Dá para
 > navegar, trocar de categoria, buscar por nome, ajustar a quantidade
 > e abrir a tela de confirmação — mas **nenhum arquivo do jogo é lido
 > ou escrito**. O formato do save do Terraria 3DS ainda não foi
 > confirmado, e escrever sem o formato confirmado arriscaria corromper
 > o personagem. Confirmar um item mostra o motivo do bloqueio, sem
-> alterar nada. **Ainda não foi testado em 3DS real** — o primeiro
-> build é no GitHub Actions.
+> alterar nada.
 
 Repositório: https://github.com/DarknessMetal7/Terraria-Editor-3DS
 
@@ -28,10 +32,11 @@ Repositório: https://github.com/DarknessMetal7/Terraria-Editor-3DS
 | D-pad / Circle Pad | Mover na grade 6×4 (segurar repete) |
 | L / R | Trocar de categoria |
 | A | Abrir a tela de confirmação do item |
-| Y | Buscar por nome (teclado na tela de baixo) |
+| Y | Buscar por nome (teclado do sistema do 3DS) |
 | SELECT | Diagnóstico do save (somente leitura) |
 | Toque num item | Seleciona; tocar de novo no mesmo item abre a confirmação |
-| Toque nas pontas do cabeçalho | Troca de categoria |
+| Toque num botão de categoria | Filtra a grade (Todos, Armas, Vestimentas, Magias e Poções, Ferramentas, Blocos, Materiais, Diversos) |
+| Toque na lupa "Buscar" | Abre o teclado do sistema do 3DS para buscar pelo nome |
 | START | Sair |
 
 O item selecionado aparece grande na tela de cima, com nome,
@@ -64,6 +69,12 @@ aberto, e nunca passa do máximo do slot.
   e **nunca** são injetáveis — regra geral do projeto.
 - **Máximo por slot** real do jogo por item (999, 99, 30, 1 etc.,
   conforme a base de dados); a quantidade nunca passa dele.
+- **Ícones desenhados por nós, fiéis a cada item**: silhueta, cores
+  características e detalhes marcantes o mais próximos possível do
+  item real, para reconhecer pelo desenho na grade (espada parece
+  espada, poção é frasco com o líquido na cor dela, calça parece
+  calça). Não são sprites oficiais do Terraria nem extraídos de
+  outro homebrew — ver `docs/itens-e-sprites.md`.
 - **Sprites embutidos no app** (`romfs:/sprites/NNNN.png`, caminho
   de cada item na base gerada), sem download extra e sem arquivo
   solto no SD. Os 420 PNGs vão no repositório dentro de

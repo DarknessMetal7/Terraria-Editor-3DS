@@ -44,6 +44,13 @@ categoria, quantidade e máximo por slot. Item que não existe na
 versão 3DS aparece igual aos demais, só com **contorno vermelho no
 quadro** — e nunca pode ser adicionado.
 
+**Som:** na tela principal toca a BGM criada por nós em loop
+(`romfs/bgm.wav`, 22050 Hz mono, ~13,7 s, via NDSP — pausa nas
+outras telas e no teclado de busca, retoma do mesmo ponto). O
+`.cia` instalado também tem som de banner no HOME Menu
+(`banner.wav` na raiz, ~2,8 s, embutido pelo bannertool no build;
+pelo `.3dsx` o banner não toca).
+
 ### Tela de confirmação
 | Botão | Ação |
 |---|---|
@@ -152,10 +159,13 @@ Subir só o que o build usa — as pastas de opções de arte
 **fora** do repositório:
 
 - **Raiz:** `README.md`, `Makefile`, `TerrariaEditor3DSReal.rsf`,
-  `banner.png` (256×128, arte final), `icon.png` (48×48, arte final)
+  `banner.png` (256×128, arte final), `banner.wav` (som do banner,
+  22050 Hz mono ~2,8 s), `icon.png` (48×48, arte final)
 - **`.github/workflows/`:** `build.yml`
-- **`source/`:** `main.c`, `itens_gerados.h`, `save.c`, `save.h`,
-  `sprite.c`, `sprite.h`, `lodepng.c`, `lodepng.h`
+- **`source/`:** `main.c`, `audio.c`, `audio.h`, `itens_gerados.h`,
+  `save.c`, `save.h`, `sprite.c`, `sprite.h`, `lodepng.c`, `lodepng.h`
+- **`romfs/`:** só `bgm.wav` (BGM embutida, 22050 Hz mono); os
+  sprites continuam indo só dentro de `tools/sprites.zip`
 - **`gfx/`:** `sprites.t3s`, `top.png`, `bottom.png`
 - **`tools/`:** `check_sintaxe.sh`, `sprites.zip`, `gerar_itens.py`,
   `verificar_sprites.py`; **`tools/stubs/`:** `3ds.h`, `citro2d.h`,
@@ -165,8 +175,8 @@ Subir só o que o build usa — as pastas de opções de arte
   de `data/`)
 - **Não subir:** `banner-opcoes/`, `icon-opcoes/`,
   `banner-antes-preto-roxo.png`, `build/`, `romfs/sprites/*.png`
-  soltos (os sprites vão só dentro de `tools/sprites.zip`; a pasta
-  `romfs/` vazia é recriada pelo workflow/Makefile)
+  soltos (os sprites vão só dentro de `tools/sprites.zip`; de
+  `romfs/` sobe **só** o `bgm.wav`)
 
 ## Como instalar (quando o build ficar verde)
 

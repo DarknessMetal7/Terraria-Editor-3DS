@@ -97,6 +97,16 @@ static unsigned char *ler_wav_pcm(const char *caminho, u32 *out_bytes) {
     return dados;
 }
 
+static int dsp_disponivel(void) {
+    /* Sem dspfirm.cdc no SD o NDSP pode crashar em titulo instalado
+     * (o HBL fornece DSP, por isso no .3dsx funcionava). Sem o
+     * arquivo: silencio, app segue normal. */
+    FILE *f = fopen("sdmc:/3ds/dspfirm.cdc", "rb");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
+
 void audio_init(void) {
     unsigned char *pcm;
     u32 bytes = 0;
@@ -111,13 +121,12 @@ void audio_init(void) {
     if (g_pcm == NULL) { free(pcm); return; }
     memcpy(g_pcm, pcm, bytes);
     free(pcm);
-    DSP_FlushDataCache(g_pcm, bytes); /* DSP le fora do cache da CPU */
-
-    if (ndspInit() != 0) { /* DSP indisponivel: sem musica */
+    if (!dsp_disponivel() || ndspInit() != 0) { /* DSP indisponivel: sem musica */
         linearFree(g_pcm);
         g_pcm = NULL;
         return;
     }
+    DSP_FlushDataCache(g_pcm, bytes); /* DSP le fora do cache da CPU */
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
     ndspChnReset(AUDIO_CHN);
     ndspChnSetInterp(AUDIO_CHN, NDSP_INTERP_LINEAR);

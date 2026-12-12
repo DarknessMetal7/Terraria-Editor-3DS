@@ -24,6 +24,8 @@ jobs:
         run: |
           set -e
           test -f banner.png
+          test -f banner.wav
+          test -f romfs/bgm.wav
           test -f icon.png
           test -f TerrariaEditor3DSReal.rsf
           python3 - <<'PY'
@@ -32,6 +34,18 @@ jobs:
           assert 'UniqueId: 0xFF404' in rsf, 'UniqueId tem que ser 0xFF404'
           assert 'SystemMode: 64MB' in rsf, 'SystemMode 64MB (todos os modelos 3DS)'
           assert 'RootPath: romfs' in rsf, 'RomFs.RootPath sumiu do RSF'
+          assert 'dsp::DSP' in rsf, 'dsp::DSP sumiu do RSF (BGM NDSP no .cia)'
+          import wave
+          for path, maximo in [('banner.wav', 3.0), ('romfs/bgm.wav', None)]:
+              w = wave.open(path)
+              assert w.getnchannels() == 1, path + ': tem que ser mono'
+              assert w.getframerate() == 22050, path + ': tem que ser 22050 Hz'
+              assert w.getsampwidth() == 2, path + ': tem que ser 16 bits'
+              dur = w.getnframes() / w.getframerate()
+              assert dur > 0.5, path + ': curto demais'
+              if maximo is not None:
+                  assert dur <= maximo, '%s: %.2fs passa do limite de %.0fs do banner' % (path, dur, maximo)
+              print('ok', path, '22050 Hz mono 16 bits %.2fs' % dur)
           for path, esperado in [('banner.png', (256, 128)), ('icon.png', (48, 48)),
                                  ('gfx/top.png', (400, 240)), ('gfx/bottom.png', (320, 240))]:
               d = open(path, 'rb').read(24)
@@ -39,7 +53,7 @@ jobs:
               w, h = struct.unpack('>II', d[16:24])
               assert (w, h) == esperado, '%s: %sx%s, esperado %s' % (path, w, h, esperado)
               print('ok', path, str(w) + 'x' + str(h))
-          print('ok RSF: UniqueId 0xFF404, 64MB, RomFs romfs')
+          print('ok RSF: UniqueId 0xFF404, 64MB, RomFs romfs, dsp::DSP')
           PY
           if command -v gcc >/dev/null 2>&1; then
             sh tools/check_sintaxe.sh
@@ -145,11 +159,17 @@ jobs:
           test -x tools/bin/makerom
           test -f TerrariaEditor3DSReal.rsf
           test -f banner.png
+          test -f banner.wav
           test -f icon.png
           test -f TerrariaEditor3DS.elf
           mkdir -p build romfs/sprites
-          python3 -c "import wave,struct; w=wave.open('build/silent.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(struct.pack('<h',0)*22050); w.close()"
-          tools/bin/bannertool makebanner -i banner.png -a build/silent.wav -o build/banner.bnr
+          # Som do banner (Guigo, 2026-12-12): banner.wav na raiz
+          # (22050 Hz mono 16 bits, ~2,8 s, dentro do limite de ~3 s),
+          # criado por nos. Antes era um silent.wav gerado aqui; se o
+          # banner.wav faltar, o build falha de proposito para o som
+          # nao sumir em silencio. So toca com o .cia instalado no
+          # HOME Menu, nao pelo .3dsx.
+          tools/bin/bannertool makebanner -i banner.png -a banner.wav -o build/banner.bnr
           tools/bin/bannertool makesmdh -s "Terraria Editor 3DS" -l "Terraria Editor 3DS" -p "DarknessMetal7" -i icon.png -o build/icon.icn
           test -f build/banner.bnr
           test -f build/icon.icn

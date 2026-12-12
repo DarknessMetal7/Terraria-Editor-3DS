@@ -6,7 +6,7 @@ Homebrew para Nintendo 3DS, em pt-BR, para adicionar itens ao
 personagem do **Terraria 3DS** — com ícone de cada item e quantidade
 até o máximo que o jogo permite num slot.
 
-> **Estado honesto (v0.3): visual novo em grade, escrita BLOQUEADA.**
+> **Estado honesto (v0.3.1): visual novo em grade, escrita BLOQUEADA.**
 > A v0.3 refez a interface no modelo da grade de Pokémon do PKSM:
 > grade de toque com os ícones dos itens na tela de baixo e o item
 > selecionado grande na tela de cima, tema preto+roxo. Após o
@@ -14,7 +14,11 @@ até o máximo que o jogo permite num slot.
 > serem reconhecíveis pelo desenho (silhueta e cores fiéis a cada
 > item, desenho nosso — não são sprites oficiais), a tela de baixo
 > ganhou **botões de categoria tocáveis** e um **botão lupa** que
-> abre o teclado do sistema do 3DS para buscar pelo nome. Dá para
+> abre o teclado do sistema do 3DS para buscar pelo nome. A
+> v0.3.1 só poliu o uso: **B** limpa a busca (ou volta para
+> Todos), barrinha ciano de progresso da rolagem na grade,
+> cima/baixo sem trocar de coluna na última linha incompleta e
+> segurar o toque nos botões −/+ repete. Dá para
 > navegar, trocar de categoria, buscar por nome, ajustar a quantidade
 > e abrir a tela de confirmação — mas **nenhum arquivo do jogo é lido
 > ou escrito**. O formato do save do Terraria 3DS ainda não foi
@@ -33,6 +37,7 @@ Repositório: https://github.com/DarknessMetal7/Terraria-Editor-3DS
 | L / R | Trocar de categoria |
 | A | Abrir a tela de confirmação do item |
 | Y | Buscar por nome (teclado do sistema do 3DS) |
+| B | Limpar a busca ativa; sem busca, voltar para Todos |
 | SELECT | Diagnóstico do save (somente leitura) |
 | Toque num item | Seleciona; tocar de novo no mesmo item abre a confirmação |
 | Toque num botão de categoria | Filtra a grade (Todos, Armas, Vestimentas, Magias e Poções, Ferramentas, Blocos, Materiais, Diversos) |
@@ -60,7 +65,7 @@ pelo `.3dsx` o banner não toca).
 | X | Voltar a quantidade para 1 |
 | A | Confirmar (hoje: mostra o bloqueio, não escreve) |
 | B | Voltar para a lista |
-| Toque | Botões −, +, MAX, Voltar e CONFIRMAR na tela de baixo |
+| Toque | Botões −, +, MAX, Voltar e CONFIRMAR na tela de baixo (segurar −/+ repete) |
 
 A quantidade escolhida fica lembrada por item enquanto o app estiver
 aberto, e nunca passa do máximo do slot.
@@ -170,7 +175,8 @@ Subir só o que o build usa — as pastas de opções de arte
 - **`tools/`:** `check_sintaxe.sh`, `sprites.zip`, `gerar_itens.py`,
   `verificar_sprites.py`; **`tools/stubs/`:** `3ds.h`, `citro2d.h`,
   `sprites_t3x.h`
-- **`docs/`:** `formato-save.md`, `itens-e-sprites.md`;
+- **`docs/`:** `formato-save.md`, `itens-e-sprites.md`,
+  `upload-github.md` (roteiro de upload/verificação);
   **`data/`:** `itens.csv` (referência — o Makefile não embute nada
   de `data/`)
 - **Não subir:** `banner-opcoes/`, `icon-opcoes/`,
@@ -186,9 +192,13 @@ Subir só o que o build usa — as pastas de opções de arte
 3. **.3dsx:** copie o `.3dsx` e o `.smdh` para
    `sdmc:/3ds/TerrariaEditor3DS/` e abra pelo Homebrew Launcher.
 
-## Limitações conhecidas (v0.3)
+## Limitações conhecidas (v0.3.1)
 
-- **Não testado em 3DS real** — primeiro build é no GitHub Actions.
+- **Build atual aguardando teste no 3DS real** — uma versão
+  anterior da grade já foi testada no console (foi o retorno dela
+  que pediu os ícones reconhecíveis, os botões de categoria e a
+  lupa); ícones novos, botões, lupa, som e o polimento da v0.3.1
+  ainda precisam da confirmação no aparelho.
 - **Não lê nem escreve save** — escrita bloqueada até o formato ser
   confirmado (ver acima). É de propósito.
 - Parte dos nomes ainda está em inglês na base gerada (pt-BR só

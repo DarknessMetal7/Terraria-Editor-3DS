@@ -36,16 +36,16 @@ jobs:
           assert 'RootPath: romfs' in rsf, 'RomFs.RootPath sumiu do RSF'
           assert 'dsp::DSP' in rsf, 'dsp::DSP sumiu do RSF (BGM NDSP no .cia)'
           import wave
-          for path, maximo in [('banner.wav', 3.0), ('romfs/bgm.wav', None)]:
+          for path, maximo, canais, taxa in [('banner.wav', 3.0, 2, 44100), ('romfs/bgm.wav', None, 1, 22050)]:
               w = wave.open(path)
-              assert w.getnchannels() == 1, path + ': tem que ser mono'
-              assert w.getframerate() == 22050, path + ': tem que ser 22050 Hz'
+              assert w.getnchannels() == canais, path + ': canais errados'
+              assert w.getframerate() == taxa, path + ': taxa errada'
               assert w.getsampwidth() == 2, path + ': tem que ser 16 bits'
               dur = w.getnframes() / w.getframerate()
               assert dur > 0.5, path + ': curto demais'
               if maximo is not None:
                   assert dur <= maximo, '%s: %.2fs passa do limite de %.0fs do banner' % (path, dur, maximo)
-              print('ok', path, '22050 Hz mono 16 bits %.2fs' % dur)
+              print('ok', path, taxa, 'Hz', canais, 'canais 16 bits %.2fs' % dur)
           for path, esperado in [('banner.png', (256, 128)), ('icon.png', (48, 48)),
                                  ('gfx/top.png', (400, 240)), ('gfx/bottom.png', (320, 240))]:
               d = open(path, 'rb').read(24)

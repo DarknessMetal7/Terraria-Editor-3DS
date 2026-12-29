@@ -47,7 +47,8 @@ jobs:
                   assert dur <= maximo, '%s: %.2fs passa do limite de %.0fs do banner' % (path, dur, maximo)
               print('ok', path, taxa, 'Hz', canais, 'canais 16 bits %.2fs' % dur)
           for path, esperado in [('banner.png', (256, 128)), ('icon.png', (48, 48)),
-                                 ('gfx/top.png', (400, 240)), ('gfx/bottom.png', (320, 240))]:
+                                 ('gfx/top.png', (400, 240)), ('gfx/bottom.png', (320, 240)),
+                                 ('gfx/logo_team.png', (400, 240))]:
               d = open(path, 'rb').read(24)
               assert d[:8] == b'\x89PNG\r\n\x1a\n', path + ' nao e PNG'
               w, h = struct.unpack('>II', d[16:24])
@@ -178,7 +179,7 @@ jobs:
           # O makerom monta o RomFS sozinho a partir do diretorio
           # (RSF RomFs.RootPath). NUNCA passar romfs.bin pre-gerado:
           # sem o cabecalho IVFC ele rejeita o RomFS.
-          tools/bin/makerom -f cia -o TerrariaEditor3DS.cia -DAPP_ENCRYPTED=false -rsf TerrariaEditor3DSReal.rsf -target t -exefslogo -elf TerrariaEditor3DS.elf -icon build/icon.icn -banner build/banner.bnr -major 1 -minor 0 -micro 0
+          tools/bin/makerom -f cia -o TerrariaEditor3DS.cia -DAPP_ENCRYPTED=false -rsf TerrariaEditor3DSReal.rsf -target t -exefslogo -elf TerrariaEditor3DS.elf -icon build/icon.icn -banner build/banner.bnr -major 1 -minor 0 -micro 1
           test -f TerrariaEditor3DS.cia
           ls -lh TerrariaEditor3DS.cia TerrariaEditor3DS.3dsx TerrariaEditor3DS.smdh
           sha256sum TerrariaEditor3DS.cia TerrariaEditor3DS.3dsx TerrariaEditor3DS.smdh

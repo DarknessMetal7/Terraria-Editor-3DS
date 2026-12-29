@@ -156,6 +156,7 @@ void audio_pausar(int pausar) {
 void audio_exit(void) {
     if (!g_ligado) return;
     g_ligado = 0;
+    ndspChnSetPaused(AUDIO_CHN, true);
     ndspChnWaveBufClear(AUDIO_CHN);
     ndspExit();
     if (g_pcm != NULL) {

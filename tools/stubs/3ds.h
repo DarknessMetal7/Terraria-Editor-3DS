@@ -72,6 +72,8 @@ void C3D_Init(size_t cmdBufSize);
 void C3D_Fini(void);
 void C3D_FrameBegin(int flags);
 void C3D_FrameEnd(u32 flags);
+void C3D_FrameSync(void);
+void C3D_RenderTargetDelete(C3D_RenderTarget *target);
 int C3D_TexInit(C3D_Tex *tex, u16 width, u16 height, int fmt);
 void C3D_TexSetFilter(C3D_Tex *tex, int magFilter, int minFilter);
 void C3D_TexDelete(C3D_Tex *tex);

@@ -1,4 +1,4 @@
-/* Terraria Editor 3DS — v0.3.1 (grade estilo PKSM, escrita BLOQUEADA)
+/* Terraria Editor 3DS — v0.3.2 (grade estilo PKSM, escrita BLOQUEADA)
  * por DarknessMetal7.
  *
  * Visual (Opcao A da familia, tema preto+roxo): grade de toque na
@@ -77,6 +77,9 @@
 #include "save.h"
 #include "sprite.h"
 #include "audio.h"
+#include "logo_som.h"
+#include "logo_efeito.h" /* fade/zoom/brilho da logo */ /* riff oficial da logo Team Darkness Metal */
+#include "sprites_t3x.h" /* atlas gfx/sprites.t3s (logo_team = idx 2) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -836,6 +839,59 @@ static void desenharBaixoVoltar(void) {
     drawTextCentrado(60, 200, 112, "Voltar (B ou A)", COL_BRANCO, 0.55f);
 }
 
+/* Logo da desenvolvedora (Team Darkness Metal, aprovada pelo
+ * Guigo em 2026-12-29 p/ todos os projetos): tela de cima cheia
+ * 400x240 por ~144 quadros (2,4 s, igual ao Aquela Galera), com
+ * fade nas pontas; qualquer botao/toque pula. O logo e o indice
+ * 2 do atlas (top=0, bottom=1 intactos, sem deslocar nada).
+ * Falha ao carregar o atlas NAO impede o app: segue direto pra
+ * grade. HOME/fechar durante o logo devolve 0 e o main cai na
+ * limpeza normal, sem ligar romfs/audio/save. A folha e liberada
+ * aqui mesmo, depois de sincronizar a GPU (mesma licao do crash
+ * ao sair de 2026-12-22: nunca apagar textura com quadro na fila). */
+static int mostrarLogoTeam(C3D_RenderTarget *top,
+                           C3D_RenderTarget *bot) {
+    C2D_SpriteSheet folha =
+        C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
+    if (folha == NULL) return 1; /* sem logo, app segue normal */
+    C2D_Image img = C2D_SpriteSheetGetImage(folha, 2);
+    if (img.subtex == NULL || img.subtex->width <= 0 ||
+        img.subtex->height <= 0) {
+        C2D_SpriteSheetFree(folha);
+        return 1;
+    }
+    int continuar = 1;
+    logo_som_tocar(); /* riff junto da logo, antes da UI/BGM */
+    for (int quadro = 0; quadro < 144; quadro++) {
+        if (!aptMainLoop()) { continuar = 0; break; } /* HOME */
+        hidScanInput();
+        if (hidKeysDown() != 0) break; /* qualquer botao pula */
+        int alfa = logo_efeito_alfa(quadro);
+        int brilho = logo_efeito_brilho(quadro);
+        float escala = logo_efeito_escala(quadro);
+        C3D_FrameBegin(0);
+        C2D_TargetClear(top, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(top);
+        C2D_DrawImageAt(img, (400.0f - 400.0f * escala) / 2.0f,
+                        (240.0f - 240.0f * escala) / 2.0f, 0.1f, NULL,
+                        400.0f * escala / img.subtex->width,
+                        240.0f * escala / img.subtex->height);
+        if (brilho > 0)
+            C2D_DrawRectSolid(0, 0, 0.45f, 400, 240,
+                              C2D_Color32(255, 255, 255, (u8)brilho));
+        if (alfa > 0)
+            C2D_DrawRectSolid(0, 0, 0.5f, 400, 240,
+                              C2D_Color32(0, 0, 0, (u8)alfa));
+        C2D_TargetClear(bot, C2D_Color32(0, 0, 0, 255));
+        C2D_SceneBegin(bot);
+        C3D_FrameEnd(0);
+    }
+    logo_som_parar(); /* pular/HOME/fim corta o riff antes da BGM */
+    C3D_FrameSync(); /* GPU parada antes de liberar a textura */
+    C2D_SpriteSheetFree(folha);
+    return continuar;
+}
+
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;
     gfxInitDefault();
@@ -846,12 +902,21 @@ int main(int argc, char *argv[]) {
     C3D_RenderTarget *bot = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     textBuf = C2D_TextBufNew(4096);
 
-    romfsInit();
-    audio_init(); /* BGM em loop na tela principal (romfs:/bgm.wav) */
-    save_init(); /* diagnostico somente-leitura; nao escreve nada */
-    rebuildFiltro();
+    /* Logo Team Darkness Metal antes da grade (e antes de
+     * romfs/BGM: a musica so comeca na tela principal). Se o
+     * HOME fechar no logo, nada do resto liga e a limpeza
+     * abaixo roda com tudo desligado (audio_exit e o cache
+     * vazio sao seguros assim). */
+    int continuar = mostrarLogoTeam(top, bot);
+    int romfsOk = 0;
+    if (continuar) {
+        romfsOk = (romfsInit() == 0);
+        audio_init(); /* BGM em loop na tela principal (romfs:/bgm.wav) */
+        save_init(); /* diagnostico somente-leitura; nao escreve nada */
+        rebuildFiltro();
+    }
 
-    while (aptMainLoop()) {
+    while (continuar && aptMainLoop()) {
         hidScanInput();
         u32 kDown = hidKeysDown();
         u32 kHeld = hidKeysHeld();
@@ -991,11 +1056,16 @@ int main(int argc, char *argv[]) {
         C3D_FrameEnd(0);
     }
 
+    /* Saida sem crash (2026-12-22, mesmo defeito do Editor):
+     * sincronizar a GPU antes de apagar textura/target. */
+    C3D_FrameSync();
     audio_exit();
     liberarCacheIcones();
     if (textBuf != NULL) C2D_TextBufDelete(textBuf);
-    romfsExit();
+    if (romfsOk) romfsExit();
     C2D_Fini();
+    if (top != NULL) { C3D_RenderTargetDelete(top); top = NULL; }
+    if (bot != NULL) { C3D_RenderTargetDelete(bot); bot = NULL; }
     C3D_Fini();
     gfxExit();
     return 0;

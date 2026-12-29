@@ -2,11 +2,18 @@
 
 **By DarknessMetal7**
 
+> **Som da logo (2026-12-29):** a logo Team Darkness Metal entra com fade-in suave, zoom sutil centrado sem cortar, leve pulso de brilho e fade-out; junto dela toca o riff de guitarra metal oficial aprovado pelo Guigo, embutido em 22050 Hz e volume seguro; pular a logo corta o som, a BGM só começa depois e falha de áudio nunca impede o app de abrir. No teste em aparelho, confira efeito e som na logo, corte ao pular/HOME e BGM sem sobreposição.
+
 Homebrew para Nintendo 3DS, em pt-BR, para adicionar itens ao
 personagem do **Terraria 3DS** — com ícone de cada item e quantidade
 até o máximo que o jogo permite num slot.
 
-> **Estado honesto (v0.3.1): visual novo em grade, escrita BLOQUEADA.**
+> **Estado honesto (v0.3.2): visual novo em grade, escrita BLOQUEADA.**
+> A v0.3.2 só adiciona a abertura com o logo da desenvolvedora
+> **Team Darkness Metal** (tela de cima cheia por ~2,4 s, qualquer
+> botão/toque pula) antes da grade; nada mais muda — a escrita
+> continua bloqueada do mesmo jeito. Para testar esta versão,
+> **desinstale o `.cia` antigo e instale o novo** (nunca por cima).
 > A v0.3 refez a interface no modelo da grade de Pokémon do PKSM:
 > grade de toque com os ícones dos itens na tela de baixo e o item
 > selecionado grande na tela de cima, tema preto+roxo. Após o
@@ -95,7 +102,8 @@ aberto, e nunca passa do máximo do slot.
   se o zip sumir ou vier incompleto, o build falha.
 - Tema preto+roxo desenhado por código (fundo sólido); os fundos
   antigos (`gfx/top.png` / `gfx/bottom.png`) continuam no atlas,
-  mas a v0.3 não os desenha.
+  mas a v0.3 não os desenha. O logo `gfx/logo_team.png` entrou ao
+  fim do atlas (índice 2) e é a abertura da v0.3.2.
 
 ## Segurança do save
 
@@ -171,7 +179,9 @@ Subir só o que o build usa — as pastas de opções de arte
   `save.c`, `save.h`, `sprite.c`, `sprite.h`, `lodepng.c`, `lodepng.h`
 - **`romfs/`:** só `bgm.wav` (BGM embutida, 22050 Hz mono); os
   sprites continuam indo só dentro de `tools/sprites.zip`
-- **`gfx/`:** `sprites.t3s`, `top.png`, `bottom.png`
+- **`gfx/`:** `sprites.t3s`, `top.png`, `bottom.png`,
+  `logo_team.png` (logo Team Darkness Metal da abertura, índice 2
+  do atlas, ao fim para não deslocar top/bottom)
 - **`tools/`:** `check_sintaxe.sh`, `sprites.zip`, `gerar_itens.py`,
   `verificar_sprites.py`; **`tools/stubs/`:** `3ds.h`, `citro2d.h`,
   `sprites_t3x.h`
@@ -187,12 +197,14 @@ Subir só o que o build usa — as pastas de opções de arte
 ## Como instalar (quando o build ficar verde)
 
 1. Baixe o artefato da aba **Actions** do repositório.
-2. **.cia (recomendado):** copie o `.cia` para o cartão SD e instale
-   com o **FBI**. O ícone aparece no HOME Menu.
+2. **.cia (recomendado):** se já tiver uma versão instalada,
+   **desinstale o `.cia` antigo primeiro** e só então copie o novo
+   para o cartão SD e instale com o **FBI** (nunca por cima).
+   O ícone aparece no HOME Menu.
 3. **.3dsx:** copie o `.3dsx` e o `.smdh` para
    `sdmc:/3ds/TerrariaEditor3DS/` e abra pelo Homebrew Launcher.
 
-## Limitações conhecidas (v0.3.1)
+## Limitações conhecidas (v0.3.2)
 
 - **Build atual aguardando teste no 3DS real** — uma versão
   anterior da grade já foi testada no console (foi o retorno dela

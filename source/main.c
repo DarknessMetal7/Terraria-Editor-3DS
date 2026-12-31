@@ -842,7 +842,7 @@ static void desenharBaixoVoltar(void) {
 /* Logo da desenvolvedora (Team Darkness Metal, aprovada pelo
  * Guigo em 2026-12-29 p/ todos os projetos): tela de cima cheia
  * 400x240 por ~144 quadros (2,4 s, igual ao Aquela Galera), com
- * fade nas pontas; qualquer botao/toque pula. O logo e o indice
+ * fade nas pontas; botao/toque nao pula. O logo e o indice
  * 2 do atlas (top=0, bottom=1 intactos, sem deslocar nada).
  * Falha ao carregar o atlas NAO impede o app: segue direto pra
  * grade. HOME/fechar durante o logo devolve 0 e o main cai na
@@ -851,6 +851,34 @@ static void desenharBaixoVoltar(void) {
  * ao sair de 2026-12-22: nunca apagar textura com quadro na fila). */
 static int mostrarLogoTeam(C3D_RenderTarget *top,
                            C3D_RenderTarget *bot) {
+    /* Etapa 1 da intro da desenvolvedora (2026-12-30): texto
+     * "Team Darkness Metal Apresenta" por 90 quadros (1,5 s),
+     * fade de entrada/saida, fundo preto (sem branco), ANTES
+     * da logo com o riff (etapa 2, logo abaixo). NAO pulavel:
+     * botao/toque e consumido e ignorado (nao vaza pra UI);
+     * so o HOME do sistema fecha: aptMainLoop falso devolve o
+     * retorno de saida e o main vai pra limpeza, sem UI/BGM. */
+    if (top != NULL && bot != NULL) {
+        int qa;
+        for (qa = 0; qa < LOGO_APRESENTA_QUADROS; qa++) {
+            int alfa;
+            if (!aptMainLoop()) return 0; /* HOME */
+            hidScanInput();
+            (void)hidKeysDown(); /* consome: nao pula */
+            alfa = logo_apresenta_alfa(qa);
+            C3D_FrameBegin(0);
+            C2D_TargetClear(top, C2D_Color32(0, 0, 0, 255));
+            C2D_SceneBegin(top);
+            drawTextCentrado(0.0f, 400.0f, 96.0f, "Team Darkness Metal", COL_BRANCO, 0.70f);
+            drawTextCentrado(0.0f, 400.0f, 132.0f, "Apresenta", COL_ROXO_CLARO, 0.52f);
+            if (alfa > 0)
+                C2D_DrawRectSolid(0.0f, 0.0f, 0.99f, 400.0f, 240.0f,
+                                  C2D_Color32(0, 0, 0, (u8)alfa));
+            C2D_TargetClear(bot, C2D_Color32(0, 0, 0, 255));
+            C2D_SceneBegin(bot);
+            C3D_FrameEnd(0);
+        }
+    }
     C2D_SpriteSheet folha =
         C2D_SpriteSheetLoadFromMem(sprites_t3x, sprites_t3x_size);
     if (folha == NULL) return 1; /* sem logo, app segue normal */
@@ -865,7 +893,7 @@ static int mostrarLogoTeam(C3D_RenderTarget *top,
     for (int quadro = 0; quadro < 144; quadro++) {
         if (!aptMainLoop()) { continuar = 0; break; } /* HOME */
         hidScanInput();
-        if (hidKeysDown() != 0) break; /* qualquer botao pula */
+        (void)hidKeysDown(); /* nao pulavel: consome o botao */
         int alfa = logo_efeito_alfa(quadro);
         int brilho = logo_efeito_brilho(quadro);
         float escala = logo_efeito_escala(quadro);
@@ -886,7 +914,7 @@ static int mostrarLogoTeam(C3D_RenderTarget *top,
         C2D_SceneBegin(bot);
         C3D_FrameEnd(0);
     }
-    logo_som_parar(); /* pular/HOME/fim corta o riff antes da BGM */
+    logo_som_parar(); /* HOME/fim corta o riff antes da BGM */
     C3D_FrameSync(); /* GPU parada antes de liberar a textura */
     C2D_SpriteSheetFree(folha);
     return continuar;
